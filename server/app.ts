@@ -4,6 +4,8 @@ import { extname, join, normalize, resolve } from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { AuthStatus, PushRequest } from '../src/sync/protocol';
 import { Auth, AuthError, type Session } from './auth';
+import { outlookManifest } from './outlook';
+import { sharedTask } from './share';
 import type { Db } from './db';
 import type { Notifier } from './notifier';
 import type { SyncService } from './sync';
@@ -167,6 +169,27 @@ export function createApp(deps: AppDeps): { server: Server; notifyChanged: (acco
       return send(res, 200, { ok: true });
     }
 
+    // Share keys (adds tasks only): made on a signed-in device, listed and revoked with the devices.
+    if (method === 'POST' && path === '/share/keys') {
+      const s = await session();
+      const b = await body();
+      return send(res, 200, await auth.createShareKey(s, str(b.name)));
+    }
+    // Lets a Shortcut or the Outlook add-in check its key without adding anything.
+    if (method === 'GET' && path === '/share/check') {
+      await auth.authenticate(req.headers.authorization, 'share');
+      return send(res, 200, { ok: true });
+    }
+    if (method === 'POST' && path === '/share') {
+      const s = await auth.authenticate(req.headers.authorization, 'share');
+      const b = await body();
+      const task = sharedTask(b);
+      if ('error' in task) throw new HttpError(400, task.error);
+      const id = await sync.addSharedTask(s.accountId, s.deviceId, task);
+      notifyChanged(s.accountId);
+      return send(res, 200, { id });
+    }
+
     if (method === 'POST' && path === '/sync/push') {
       const s = await session();
       const b = (await body()) as unknown as PushRequest;
@@ -256,7 +279,10 @@ export function createApp(deps: AppDeps): { server: Server; notifyChanged: (acco
         }
         await api(req, res, url);
       }
-      else serveStatic(req, res, url);
+      else if (url.pathname === '/outlook/manifest.xml' && (req.method === 'GET' || req.method === 'HEAD')) {
+        res.writeHead(200, { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
+        res.end(req.method === 'HEAD' ? undefined : outlookManifest(deps.appUrl));
+      } else serveStatic(req, res, url);
     } catch (e) {
       if (e instanceof HttpError || e instanceof AuthError) return send(res, e.status, { error: e.message });
       console.error(e);
