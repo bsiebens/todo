@@ -644,6 +644,17 @@ export class Store {
 
   // ---------- Tags ----------
 
+  /** Creates a tag, or returns the existing one with the same name (case-insensitive). */
+  async createTag(name: string, urgencyWeight = 0): Promise<Id> {
+    const clean = name.trim().replace(/^#/, '');
+    if (!clean) throw new StoreError('invalid', 'A tag needs a name.');
+    const existing = this.snapshot.tags.find((t) => t.name.toLowerCase() === clean.toLowerCase());
+    if (existing) return existing.id;
+    const id = uuidv7();
+    await this.write([{ sql: 'INSERT INTO tag (id, name, urgency_weight, updated_at) VALUES (?,?,?,?)', params: [id, clean, urgencyWeight, nowIso()] }]);
+    return id;
+  }
+
   async updateTag(id: Id, patch: Partial<Pick<Tag, 'name' | 'color' | 'urgencyWeight'>>): Promise<void> {
     const entries = Object.entries(patch);
     if (!entries.length) return;

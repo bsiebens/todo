@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Id } from '../domain/types';
 import { Icon } from './Icon';
-import { useDerived } from './state';
+import { useActions } from './actions';
+import { useDerived, useStore } from './state';
 
 interface Props {
   id?: string;
@@ -16,6 +17,8 @@ interface Option {
   depth: number;
   /** For tree guides: whether each ancestor level still has siblings below this row. */
   last: boolean;
+  /** "Create project" row: `path` is what gets created (Work/Admin makes both levels). */
+  create?: boolean;
 }
 
 /**
@@ -24,6 +27,8 @@ interface Option {
  */
 export function ProjectPicker({ id, value, onChange }: Props) {
   const d = useDerived();
+  const store = useStore();
+  const { notify } = useActions();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [hl, setHl] = useState(0);
@@ -43,7 +48,10 @@ export function ProjectPicker({ id, value, onChange }: Props) {
   }, [d.tree, value]);
 
   const term = q.trim().toLowerCase();
-  const shown = term ? all.filter((o) => o.path.toLowerCase().includes(term)) : all;
+  const newPath = q.split('/').map((x) => x.trim()).filter(Boolean).join('/');
+  const exact = all.some((o) => o.id && (o.path.toLowerCase() === newPath.toLowerCase() || o.name.toLowerCase() === newPath.toLowerCase()));
+  const matches = term ? all.filter((o) => o.path.toLowerCase().includes(term)) : all;
+  const shown: Option[] = newPath && !exact ? [...matches, { id: null, name: newPath, path: newPath, depth: 0, last: true, create: true }] : matches;
   const current = all.find((o) => o.id === value) ?? all[0]!;
 
   useEffect(() => {
@@ -60,9 +68,18 @@ export function ProjectPicker({ id, value, onChange }: Props) {
     list.current?.querySelector<HTMLElement>(`[data-i="${hl}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [hl, open]);
 
-  const choose = (o: Option) => {
-    if (o.id !== value) onChange(o.id);
+  const choose = async (o: Option) => {
     setOpen(false);
+    if (o.create) {
+      try {
+        const id = await store.ensureProjectPath(o.path);
+        if (id && id !== value) onChange(id);
+      } catch (err) {
+        notify((err as Error).message);
+      }
+      return;
+    }
+    if (o.id !== value) onChange(o.id);
   };
 
   return (
@@ -97,7 +114,7 @@ export function ProjectPicker({ id, value, onChange }: Props) {
             <input
               ref={search}
               type="search"
-              placeholder="Find a project"
+              placeholder="Find or create a project"
               aria-label="Find a project"
               value={q}
               onChange={(e) => {
@@ -122,7 +139,25 @@ export function ProjectPicker({ id, value, onChange }: Props) {
             />
           </div>
           <div className="picker-list" role="listbox" ref={list}>
-            {shown.map((o, i) => (
+            {shown.map((o, i) =>
+              o.create ? (
+                <button
+                  key="create"
+                  type="button"
+                  role="option"
+                  data-i={i}
+                  aria-selected={false}
+                  className={`picker-opt create ${i === hl ? 'hl' : ''}`}
+                  onMouseEnter={() => setHl(i)}
+                  onClick={() => choose(o)}
+                >
+                  <Icon name="plus" size={16} />
+                  <span className="picker-text">
+                    <span className="picker-name">Create “{o.path}”</span>
+                    {o.path.includes('/') && <span className="picker-path">Missing levels are created too</span>}
+                  </span>
+                </button>
+              ) : (
               <button
                 key={o.id ?? 'inbox'}
                 type="button"
@@ -142,7 +177,8 @@ export function ProjectPicker({ id, value, onChange }: Props) {
                 </span>
                 {o.id === value && <Icon name="check" size={16} className="picker-check" />}
               </button>
-            ))}
+              ),
+            )}
             {shown.length === 0 && <div className="picker-empty">No project matches “{q}”.</div>}
           </div>
         </div>
