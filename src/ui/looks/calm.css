@@ -1,0 +1,92 @@
+/* ==========================================================================
+   Look: Calm (the default). Warm neutrals, roomy rows, the platform's own font.
+   Loaded after styles.css. Tokens use the same selectors as styles.css so they win by order;
+   the Terminal look (looks/terminal.css) is loaded after this file and overrides it.
+   ========================================================================== */
+:root {
+  --bg: #f7f6f3;
+  --surface: #ffffff;
+  --surface-2: #f0eeea;
+  --hover: #ebe8e3;
+  --border: #e5e1db;
+  --border-strong: #cdc7bf;
+  --text: #1d1f24;
+  --text-2: #5e5a53;
+  --text-3: #8a857d;
+  --accent: #3f55d6;
+  --accent-hover: #3346bd;
+  --accent-text: #3346bd;
+  --accent-soft: #eaedfc;
+  --on-accent: #ffffff;
+  --shadow-sm: 0 1px 2px rgba(40, 30, 20, .05);
+  --shadow: 0 1px 2px rgba(40, 30, 20, .04), 0 3px 10px rgba(40, 30, 20, .04);
+  --radius-sm: 9px;
+  --radius: 14px;
+  --radius-lg: 18px;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #161618;
+    --surface: #1e1e21;
+    --surface-2: #19191c;
+    --hover: #29292d;
+    --border: #2d2d32;
+    --border-strong: #414147;
+    --text: #ecebe8;
+    --text-2: #a7a49e;
+    --text-3: #75726d;
+    --accent: #7f93ff;
+    --accent-hover: #9aaaff;
+    --accent-text: #a3b1ff;
+    --accent-soft: #252a45;
+    --on-accent: #10121e;
+  }
+}
+:root[data-theme='dark'] {
+  --bg: #161618;
+  --surface: #1e1e21;
+  --surface-2: #19191c;
+  --hover: #29292d;
+  --border: #2d2d32;
+  --border-strong: #414147;
+  --text: #ecebe8;
+  --text-2: #a7a49e;
+  --text-3: #75726d;
+  --accent: #7f93ff;
+  --accent-hover: #9aaaff;
+  --accent-text: #a3b1ff;
+  --accent-soft: #252a45;
+  --on-accent: #10121e;
+}
+
+/* Shape. Scoped to the Calm look so Terminal starts from the plain base. */
+:root:not([data-look='terminal']) {
+  /* Sidebar: neutral selection instead of a blue block, like a native source list. */
+  & .sidebar { background: var(--surface-2); }
+  & .nav.active { background: var(--hover); color: var(--text); font-weight: 600; }
+  & .nav.active .icon { color: var(--accent); }
+  & .nav.active .count { color: var(--text-2); }
+  & .navhead { text-transform: none; letter-spacing: 0; font-size: 12px; color: var(--text-2); }
+
+  /* The top bar blends into the page. */
+  & .topbar { background: var(--bg); border-bottom-color: transparent; }
+  & .quickadd input { background-color: var(--surface); }
+
+  & .viewhead h1 { font-size: 28px; letter-spacing: -.025em; }
+  & .sechead { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 650; color: var(--text); margin-top: 26px; }
+  & .sechead .seccount { font-weight: 500; color: var(--text-3); }
+  & .settings h2 { text-transform: none; letter-spacing: 0; font-size: 15px; color: var(--text); }
+
+  /* Rows: a touch more air, a thinner priority edge. */
+  & .row { padding-block: 12px; }
+  & .row.pr2, & .row.selected.pr2 { box-shadow: inset 3px 0 0 var(--p2); }
+  & .row.pr3, & .row.selected.pr3 { box-shadow: inset 3px 0 0 var(--p3); }
+  & .row.pr4, & .row.selected.pr4 { box-shadow: inset 3px 0 0 var(--p4); }
+  & .row.selected { box-shadow: inset 3px 0 0 var(--accent); }
+  & .check { border-width: 1.6px; }
+  & .urg { font-weight: 550; }
+
+  & .detail { background: var(--bg); }
+}

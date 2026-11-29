@@ -1,0 +1,167 @@
+/* ==========================================================================
+   Look: Terminal. Monospace, dense, square edges, hairlines, amber accent.
+   Active when <html data-look="terminal">. Loaded after looks/calm.css.
+   Light tokens use (0,2,0) selectors so they beat Calm's dark tokens by order; the dark
+   tokens below use (0,3,0) so they beat the light ones.
+   ========================================================================== */
+:root[data-look='terminal'] {
+  --bg: #efeee9;
+  --surface: #f8f7f3;
+  --surface-2: #e9e7e0;
+  --hover: #e2e0d8;
+  --border: #d3d1c8;
+  --border-strong: #a9a69c;
+  --text: #1b1d1c;
+  --text-2: #4f524d;
+  --text-3: #767871;
+  --accent: #9a5b00;
+  --accent-hover: #7d4a00;
+  --accent-text: #8a5100;
+  --accent-soft: #f4e5c9;
+  --on-accent: #ffffff;
+  --soon: #b04a0a;
+  --soon-soft: #f8e4d4;
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, .18);
+  --radius-sm: 2px;
+  --radius: 2px;
+  --radius-lg: 3px;
+  --control-h: 36px;
+  font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', 'JetBrains Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 13.5px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-look='terminal']:not([data-theme='light']) {
+    --bg: #0e1011;
+    --surface: #131617;
+    --surface-2: #101213;
+    --hover: #1c2022;
+    --border: #25292b;
+    --border-strong: #3a3f41;
+    --text: #d6d9d4;
+    --text-2: #9aa09b;
+    --text-3: #6b716c;
+    --accent: #f2a93b;
+    --accent-hover: #ffc46b;
+    --accent-text: #f2a93b;
+    --accent-soft: #2a1f0e;
+    --on-accent: #141009;
+    --soon: #ff9a52;
+    --soon-soft: #2d1a0c;
+    --shadow-lg: 0 12px 40px rgba(0, 0, 0, .6);
+  }
+}
+:root[data-look='terminal'][data-theme='dark'] {
+  --bg: #0e1011;
+  --surface: #131617;
+  --surface-2: #101213;
+  --hover: #1c2022;
+  --border: #25292b;
+  --border-strong: #3a3f41;
+  --text: #d6d9d4;
+  --text-2: #9aa09b;
+  --text-3: #6b716c;
+  --accent: #f2a93b;
+  --accent-hover: #ffc46b;
+  --accent-text: #f2a93b;
+  --accent-soft: #2a1f0e;
+  --on-accent: #141009;
+  --soon: #ff9a52;
+  --soon-soft: #2d1a0c;
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, .6);
+}
+
+:root[data-look='terminal'] {
+  /* Everything with a hard-coded pill or circle becomes square. */
+  & :is(.badge, .chip, .prio, .urg, .tagpill, .ctx, .ctx-auto, .pick, .status-pill, .daychip, .segmented, .segmented button,
+    .check, .cal-num, .cal-chip, .seg, .seg button, .toast, .linkbtn, .quickadd input, .searchbox input, .code, code, kbd, .fab, .syncdot, .an-band) {
+    border-radius: 2px;
+  }
+  & .sheet, & .modal { border-radius: 3px; }
+
+  /* Sidebar: an amber bar marks where you are. */
+  & .brand { letter-spacing: .06em; text-transform: uppercase; font-size: 15px; }
+  & .nav { border-radius: 0; min-height: 32px; padding-block: 5px; }
+  & .nav.active { background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 2px 0 0 var(--accent); }
+  & .navhead { letter-spacing: .12em; font-size: 11px; }
+
+  & .topbar { border-bottom-color: var(--border); }
+  & .quickadd .qa-icon { color: var(--accent); }
+
+  /* Headings read like a prompt. */
+  & .viewhead h1 { font-size: 20px; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+  & .viewhead h1::before { content: '> '; color: var(--accent); }
+  & .sechead { letter-spacing: .12em; font-size: 11px; }
+  & .settings h2 { letter-spacing: .12em; font-size: 11px; }
+
+  /* Dense rows on hairlines. */
+  & .rows, & .card, & .cal-grid { box-shadow: none; }
+  & .row { min-height: 46px; padding: 8px 12px; gap: 10px; }
+  & .row + .row::before { left: 0; }
+  & .row .title { font-weight: 500; }
+  & .row .sub { font-size: 12px; }
+  & .row.pr2, & .row.selected.pr2 { box-shadow: inset 2px 0 0 var(--p2); }
+  & .row.pr3, & .row.selected.pr3 { box-shadow: inset 2px 0 0 var(--p3); }
+  & .row.pr4, & .row.selected.pr4 { box-shadow: inset 2px 0 0 var(--p4); }
+  & .row.selected { box-shadow: inset 2px 0 0 var(--accent); }
+  & .check { width: 18px; height: 18px; border-width: 1.5px; }
+  & .check.progress { box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 10px var(--accent); }
+  & .urg { font-weight: 500; background: none; padding-inline: 4px; min-width: 40px; text-align: right; }
+  & .urg.now { background: none; color: var(--accent-text); font-weight: 700; }
+  & .urg.now::before { content: '▲'; font-size: 9px; margin-right: 4px; vertical-align: 1px; }
+  & .urg.soon { background: none; }
+  & .urg.later { background: none; color: var(--text-3); }
+  & .prio { background: none; padding-inline: 0; letter-spacing: .04em; text-transform: uppercase; font-size: 11px; }
+  & .prio .icon { display: none; }
+  & .prio::before { content: '!'; }
+  & .prio.p4 { color: var(--p4-text); background: none; }
+  & .tagpill { background: none; padding: 0; color: var(--accent-text); }
+  & .badge { text-transform: uppercase; letter-spacing: .04em; }
+
+  & .btn { font-weight: 500; }
+  & .btn.primary { color: var(--on-accent); }
+  & .detail .titleinput { font-size: 18px; }
+
+  /* Calendar: count instead of soft fills. */
+  & .cal-chip { background: none; box-shadow: none; color: var(--chip); padding-left: 2px; }
+  & .cal-chip:hover { background: var(--hover); }
+  & .cal-chip .cal-text::before { content: '· '; }
+  & .cal-day.today { box-shadow: inset 0 0 0 1px var(--accent); }
+  & .cal-day.today .cal-num { background: none; color: var(--accent-text); }
+
+  & .fab { background: var(--text); color: var(--accent); }
+  & .tabbar button.active { color: var(--accent-text); }
+}
+
+@media (max-width: 719px) {
+  :root[data-look='terminal'] {
+    & .viewhead h1 { font-size: 22px; }
+    & .row { min-height: 54px; }
+    & .check { width: 22px; height: 22px; }
+    & .cal-chip { background: var(--chip); }
+    & .cal-chip .cal-text::before { content: none; }
+  }
+}
+
+/* Settings > Appearance > Look: each option is drawn in its own look, whatever is active. */
+.lookpick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.lookopt {
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; gap: 2px 12px; align-items: center;
+  text-align: left; padding: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: var(--radius-sm);
+}
+.lookopt:hover { background: var(--hover); }
+.lookopt.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.lookopt-sample { grid-row: 1 / 3; display: flex; align-items: center; gap: 6px; width: 64px; height: 40px; padding: 0 8px; }
+.lookopt-check { width: 14px; height: 14px; flex: none; border: 1.5px solid currentColor; opacity: .6; }
+.lookopt-line { height: 6px; flex: 1; background: currentColor; opacity: .35; }
+.lookopt-label { font-weight: 600; }
+.lookopt-help { font-size: 12px; color: var(--text-2); }
+.look-calm .lookopt-sample { background: #f7f6f3; color: #3f55d6; border-radius: 10px; }
+.look-calm .lookopt-check { border-radius: 50%; }
+.look-calm .lookopt-line { border-radius: 3px; }
+.look-calm .lookopt-label { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; }
+.look-terminal .lookopt-sample { background: #131617; color: #f2a93b; border-radius: 2px; }
+.look-terminal .lookopt-label { font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace; text-transform: uppercase; letter-spacing: .06em; }
+@media (max-width: 719px) { .lookpick { grid-template-columns: 1fr; } }

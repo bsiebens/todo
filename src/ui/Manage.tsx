@@ -8,7 +8,7 @@ import type { View } from './views';
 import { isDesktop } from '../platform/desktop';
 import { DesktopSettings } from './DesktopSettings';
 import { SyncSettings } from './SyncSettings';
-import { ThemeSwitch } from './ThemeSwitch';
+import { LookSwitch, ThemeSwitch } from './ThemeSwitch';
 import { currentContext, useNow, useSnapshot, useStore } from './state';
 
 export function downloadExport(store: Store) {
@@ -47,6 +47,13 @@ export function SettingsView({ onNavigate, onImport }: { onNavigate: (v: View) =
             <div className="small muted">System follows your device's light or dark setting. Saved on this device only.</div>
           </div>
           <ThemeSwitch full />
+        </div>
+        <div className="setting-row look-row">
+          <div>
+            <div>Look</div>
+            <div className="small muted">Calm or Terminal, each in light and dark. Saved on this device only.</div>
+          </div>
+          <LookSwitch />
         </div>
       </div>
 

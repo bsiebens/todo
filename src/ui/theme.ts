@@ -10,8 +10,25 @@ export const THEME_PREFS: { value: ThemePref; label: string }[] = [
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
 ];
-/** Browser chrome colour (status bar on iOS, title bar on desktop) for each theme. Keep in sync with --surface in styles.css. */
-export const THEME_COLOR: Record<Theme, string> = { light: '#ffffff', dark: '#15181e' };
+/** The look of the app, chosen per device like the theme. Calm is the default. */
+export type Look = 'calm' | 'terminal';
+export const LOOK_KEY = 'todo.look';
+export const LOOKS: { value: Look; label: string; help: string }[] = [
+  { value: 'calm', label: 'Calm', help: 'Soft and roomy, with your system font' },
+  { value: 'terminal', label: 'Terminal', help: 'Monospace, dense, square edges, amber accent' },
+];
+/**
+ * Browser chrome colour (status bar on iOS, title bar on desktop) per look and theme.
+ * Keep in sync with --surface in looks/calm.css and looks/terminal.css, and with index.html.
+ */
+export const THEME_COLOR: Record<Look, Record<Theme, string>> = {
+  calm: { light: '#ffffff', dark: '#1e1e21' },
+  terminal: { light: '#f8f7f3', dark: '#131617' },
+};
+
+export function parseLook(v: unknown): Look {
+  return v === 'terminal' ? 'terminal' : 'calm';
+}
 
 export function parseThemePref(v: unknown): ThemePref {
   return v === 'light' || v === 'dark' ? v : 'system';
@@ -33,6 +50,14 @@ export function nextThemePref(pref: ThemePref): ThemePref {
 const listeners = new Set<() => void>();
 const darkQuery = () => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null);
 
+function readLook(): Look {
+  try {
+    return parseLook(localStorage.getItem(LOOK_KEY));
+  } catch {
+    return 'calm';
+  }
+}
+
 function readPref(): ThemePref {
   try {
     return parseThemePref(localStorage.getItem(THEME_KEY));
@@ -48,8 +73,22 @@ export function applyTheme(pref: ThemePref = readPref()): Theme {
   if (pref === 'system') root.removeAttribute('data-theme');
   else root.setAttribute('data-theme', pref);
   root.style.colorScheme = theme;
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', THEME_COLOR[theme]));
+  if (currentLook === 'calm') root.removeAttribute('data-look');
+  else root.setAttribute('data-look', currentLook);
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', THEME_COLOR[currentLook][theme]));
   return theme;
+}
+
+export function setLook(look: Look): void {
+  try {
+    if (look === 'calm') localStorage.removeItem(LOOK_KEY);
+    else localStorage.setItem(LOOK_KEY, look);
+  } catch {
+    /* private mode: still apply for this session */
+  }
+  currentLook = look;
+  applyTheme(current);
+  listeners.forEach((l) => l());
 }
 
 export function setThemePref(pref: ThemePref): void {
@@ -65,6 +104,7 @@ export function setThemePref(pref: ThemePref): void {
 }
 
 let current: ThemePref = typeof window === 'undefined' ? 'system' : readPref();
+let currentLook: Look = typeof window === 'undefined' ? 'calm' : readLook();
 
 /** Keeps <html> in sync with the OS setting and with other tabs. Call once at startup. */
 export function initTheme(): void {
@@ -74,8 +114,9 @@ export function initTheme(): void {
     listeners.forEach((l) => l());
   });
   window.addEventListener('storage', (e) => {
-    if (e.key !== THEME_KEY) return;
+    if (e.key !== THEME_KEY && e.key !== LOOK_KEY) return;
     current = readPref();
+    currentLook = readLook();
     applyTheme(current);
     listeners.forEach((l) => l());
   });
@@ -95,4 +136,10 @@ export function useTheme(): { pref: ThemePref; theme: Theme; setPref: (p: ThemeP
   const systemDark = useSyncExternalStore(subscribe, () => !!darkQuery()?.matches);
   const setPref = useCallback((p: ThemePref) => setThemePref(p), []);
   return { pref, theme: resolveTheme(pref, systemDark), setPref };
+}
+
+/** The look picked on this device, and a way to change it. */
+export function useLook(): { look: Look; setLook: (l: Look) => void } {
+  const look = useSyncExternalStore(subscribe, () => currentLook);
+  return { look, setLook };
 }

@@ -12,6 +12,8 @@ import { refreshPush } from './sync/push';
 import { isDesktop, startDesktop } from './platform/desktop';
 import { createDesktopDriver } from './platform/desktop-driver';
 import './ui/styles.css';
+import './ui/looks/calm.css';
+import './ui/looks/terminal.css';
 import { initTheme } from './ui/theme';
 
 initTheme();
