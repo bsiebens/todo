@@ -15,7 +15,7 @@ export type Look = 'calm' | 'terminal';
 export const LOOK_KEY = 'todo.look';
 export const LOOKS: { value: Look; label: string; help: string }[] = [
   { value: 'calm', label: 'Calm', help: 'Soft and roomy, with your system font' },
-  { value: 'terminal', label: 'Terminal', help: 'Monospace, dense, square edges, amber accent' },
+  { value: 'terminal', label: 'Terminal', help: 'Monospace, dense, square edges, green accent' },
 ];
 /**
  * Browser chrome colour (status bar on iOS, title bar on desktop) per look and theme.

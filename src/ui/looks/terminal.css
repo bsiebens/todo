@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Look: Terminal. Monospace, dense, square edges, hairlines, amber accent.
+   Look: Terminal. Monospace, dense, square edges, hairlines, green accent like a classic terminal.
    Active when <html data-look="terminal">. Loaded after looks/calm.css.
    Light tokens use (0,2,0) selectors so they beat Calm's dark tokens by order; the dark
    tokens below use (0,3,0) so they beat the light ones.
@@ -14,10 +14,10 @@
   --text: #1b1d1c;
   --text-2: #4f524d;
   --text-3: #767871;
-  --accent: #9a5b00;
-  --accent-hover: #7d4a00;
-  --accent-text: #8a5100;
-  --accent-soft: #f4e5c9;
+  --accent: #17803a;
+  --accent-hover: #11652d;
+  --accent-text: #11702f;
+  --accent-soft: #d9efdf;
   --on-accent: #ffffff;
   --soon: #b04a0a;
   --soon-soft: #f8e4d4;
@@ -43,11 +43,11 @@
     --text: #d6d9d4;
     --text-2: #9aa09b;
     --text-3: #6b716c;
-    --accent: #f2a93b;
-    --accent-hover: #ffc46b;
-    --accent-text: #f2a93b;
-    --accent-soft: #2a1f0e;
-    --on-accent: #141009;
+    --accent: #3fd36b;
+    --accent-hover: #74e693;
+    --accent-text: #4ade80;
+    --accent-soft: #0f2618;
+    --on-accent: #06130b;
     --soon: #ff9a52;
     --soon-soft: #2d1a0c;
     --shadow-lg: 0 12px 40px rgba(0, 0, 0, .6);
@@ -63,11 +63,11 @@
   --text: #d6d9d4;
   --text-2: #9aa09b;
   --text-3: #6b716c;
-  --accent: #f2a93b;
-  --accent-hover: #ffc46b;
-  --accent-text: #f2a93b;
-  --accent-soft: #2a1f0e;
-  --on-accent: #141009;
+  --accent: #3fd36b;
+  --accent-hover: #74e693;
+  --accent-text: #4ade80;
+  --accent-soft: #0f2618;
+  --on-accent: #06130b;
   --soon: #ff9a52;
   --soon-soft: #2d1a0c;
   --shadow-lg: 0 12px 40px rgba(0, 0, 0, .6);
@@ -81,7 +81,7 @@
   }
   & .sheet, & .modal { border-radius: 3px; }
 
-  /* Sidebar: an amber bar marks where you are. */
+  /* Sidebar: a green bar marks where you are. */
   & .brand { letter-spacing: .06em; text-transform: uppercase; font-size: 15px; }
   & .nav { border-radius: 0; min-height: 32px; padding-block: 5px; }
   & .nav.active { background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 2px 0 0 var(--accent); }
@@ -101,6 +101,7 @@
   & .row { min-height: 46px; padding: 8px 12px; gap: 10px; }
   & .row + .row::before { left: 0; }
   & .row .title { font-weight: 500; }
+  & .row:is(.pr3, .pr4) .title { font-weight: 700; }
   & .row .sub { font-size: 12px; }
   & .row.pr2, & .row.selected.pr2 { box-shadow: inset 2px 0 0 var(--p2); }
   & .row.pr3, & .row.selected.pr3 { box-shadow: inset 2px 0 0 var(--p3); }
@@ -162,6 +163,6 @@
 .look-calm .lookopt-check { border-radius: 50%; }
 .look-calm .lookopt-line { border-radius: 3px; }
 .look-calm .lookopt-label { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; }
-.look-terminal .lookopt-sample { background: #131617; color: #f2a93b; border-radius: 2px; }
+.look-terminal .lookopt-sample { background: #131617; color: #4ade80; border-radius: 2px; }
 .look-terminal .lookopt-label { font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace; text-transform: uppercase; letter-spacing: .06em; }
 @media (max-width: 719px) { .lookpick { grid-template-columns: 1fr; } }

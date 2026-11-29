@@ -61,6 +61,8 @@ fn quick_effects(dark: Option<bool>) -> tauri::utils::config::WindowEffectsConfi
 /// instant. The task itself is saved by the main window, which owns the data.
 fn show_quick(app: &AppHandle) {
     if let Some(w) = app.get_webview_window(QUICK) {
+        // Back to one line (it may have been put away with suggestions showing).
+        let _ = w.set_size(tauri::LogicalSize::new(QUICK_SIZE.0, QUICK_SIZE.1));
         let _ = w.center();
         let _ = w.show();
         let _ = w.set_focus();
@@ -117,6 +119,20 @@ async fn quick_window_theme(app: AppHandle, dark: bool) {
         let _ = w.set_theme(Some(if dark { tauri::Theme::Dark } else { tauri::Theme::Light }));
         #[cfg(target_os = "windows")]
         let _ = w.set_effects(quick_effects(Some(dark)));
+    }
+}
+
+/// The quick-entry window grows by `extra` points while suggestions show under the
+/// field, and back again after. The top edge stays where it is.
+#[tauri::command]
+async fn quick_window_extra(app: AppHandle, extra: f64) {
+    if let Some(w) = app.get_webview_window(QUICK) {
+        let extra = extra.clamp(0.0, 400.0);
+        let pos = w.outer_position().ok();
+        let _ = w.set_size(tauri::LogicalSize::new(QUICK_SIZE.0, QUICK_SIZE.1 + extra));
+        if let Some(pos) = pos {
+            let _ = w.set_position(pos);
+        }
     }
 }
 
@@ -342,7 +358,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .manage(CloseToTray(AtomicBool::new(true)))
         .manage(TrayMenuState(std::sync::Mutex::new(TrayState::default())))
-        .invoke_handler(tauri::generate_handler![set_tray_state, set_close_to_tray, show_window, show_quick_entry, quick_window_theme, quick_ready, quit, db::db_query, db::db_batch])
+        .invoke_handler(tauri::generate_handler![set_tray_state, set_close_to_tray, show_window, show_quick_entry, quick_window_theme, quick_window_extra, quick_ready, quit, db::db_query, db::db_batch])
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;

@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { formatDue, toDateStr } from '../domain/dates';
 import { carriedOver, pickedToday } from '../domain/focus';
+import { writtenNotes } from '../domain/notes';
 import { isOpen, PRIORITY_LABELS, type Id, type Task } from '../domain/types';
 import { useActions } from './actions';
 import { DRAG_TYPE } from './Calendar';
@@ -102,13 +103,19 @@ function Row({ task, selected, onSelect, showProject, pickable, draggable }: { t
   if (task.status === 'in_progress') meta.push(<span key="st" className="badge accent"><Icon name="play" size={10} />Started</span>);
   if (task.priority > 0 && isOpen(task)) meta.push(<span key="pr" className={`prio p${task.priority}`}><Icon name="flag" size={12} />{PRIORITY_LABELS[task.priority]}</span>);
   if (blocked) meta.push(<span key="bl" className="meta warn"><Icon name="lock" size={13} />Blocked by {d.graph.openBlockers(task.id, d.tasks).map((b) => b.title).join(', ')}</span>);
-  if (task.dueDate) meta.push(<span key="due" className={`meta ${overdue ? 'overdue' : dueToday ? 'today' : ''}`}><Icon name="upcoming" size={13} />{formatDue(task.dueDate, task.dueTime, today)}</span>);
-  if (showProject && task.projectId) meta.push(<span key="pj" className="meta"><Icon name="folder" size={13} />{d.tree.path(task.projectId)}</span>);
+  if (task.dueDate) meta.push(<span key="due" className={`meta k-date ${overdue ? 'overdue' : dueToday ? 'today' : ''}`}><Icon name="upcoming" size={13} />{formatDue(task.dueDate, task.dueTime, today)}</span>);
+  if (showProject && task.projectId) meta.push(<span key="pj" className="meta k-project"><Icon name="folder" size={13} />{d.tree.path(task.projectId)}</span>);
   if (downstream) meta.push(<span key="ds" className="meta"><Icon name="link" size={13} />Blocks {downstream}</span>);
-  if (task.seriesId) meta.push(<span key="rp" className="meta"><Icon name="repeat" size={13} />Repeats</span>);
+  if (task.seriesId) meta.push(<span key="rp" className="meta k-repeat"><Icon name="repeat" size={13} />Repeats</span>);
   if (task.checklist.length) {
     const done = task.checklist.filter((c) => c.done).length;
     meta.push(<span key="cl" className="meta" title={`Checklist: ${done} of ${task.checklist.length} done`}><Icon name="check" size={13} />{done}/{task.checklist.length}</span>);
+  }
+  const notes = writtenNotes(d.notesByTask.get(task.id));
+  if (notes.length) {
+    const last = notes[0]!.body.replace(/\s+/g, ' ');
+    const label = `${notes.length} ${notes.length === 1 ? 'note' : 'notes'}`;
+    meta.push(<span key="nt" className="meta" title={`${label}. Latest: ${last.length > 120 ? `${last.slice(0, 118)}…` : last}`} aria-label={label}><Icon name="note" size={13} />{notes.length}</span>);
   }
   if (task.estimateMin) meta.push(<span key="es" className="meta"><Icon name="clock" size={13} />{task.estimateMin} min</span>);
   for (const g of tags) meta.push(<span key={`t-${g.id}`} className="tagpill">#{g.name}</span>);

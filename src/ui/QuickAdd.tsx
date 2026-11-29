@@ -3,11 +3,12 @@ import type { ChecklistItem } from '../domain/checklist';
 import { formatDue, toDateStr } from '../domain/dates';
 import { predict } from '../domain/predict';
 import { parseQuickAdd } from '../domain/quickadd';
-import { applySuggestion, projectToken, suggestFor, tagToken, wordAt } from '../domain/suggest';
+import { projectToken, tagToken } from '../domain/suggest';
 import type { Id } from '../domain/types';
 import { useActions } from './actions';
 import { Icon } from './Icon';
 import { useDerived, useSnapshot } from './state';
+import { SuggestList, useSuggest } from './Suggest';
 
 interface Props {
   defaultProjectId?: Id | null;
@@ -43,8 +44,6 @@ export const QuickAdd = forwardRef<HTMLInputElement, Props>(function QuickAdd({ 
   const [details, setDetails] = useState('');
   const [list, setList] = useState<{ from: string; items: ChecklistItem[] } | null>(null);
   const [caret, setCaret] = useState((initialText ?? '').length);
-  const [hl, setHl] = useState(0);
-  const [closedFor, setClosedFor] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => input.current!, []);
 
@@ -54,13 +53,7 @@ export const QuickAdd = forwardRef<HTMLInputElement, Props>(function QuickAdd({ 
   // Suggestions for the word at the caret.
   const projectPaths = useMemo(() => d.tree.flatten().filter(({ project }) => !project.archivedAt).map(({ project }) => d.tree.path(project.id, '/')), [d.tree]);
   const tagNames = useMemo(() => s.tags.map((t) => t.name), [s.tags]);
-  const word = wordAt(text, caret);
-  const suggestions = useMemo(
-    () => (word.word.length >= 1 && closedFor !== `${word.start}:${word.word}` ? suggestFor(word.word, { tags: tagNames, projects: projectPaths }) : []),
-    [word.word, word.start, closedFor, tagNames, projectPaths],
-  );
-  const open = suggestions.length > 0;
-  const active = Math.min(hl, suggestions.length - 1);
+  const sg = useSuggest({ text, setText, caret, setCaret, input, tags: tagNames, projects: projectPaths });
 
   // Ideas from similar earlier tasks.
   const title = useDeferredValue(parsed?.title ?? '');
@@ -98,19 +91,6 @@ export const QuickAdd = forwardRef<HTMLInputElement, Props>(function QuickAdd({ 
     });
   }
 
-  const accept = (i: number) => {
-    const sug = suggestions[i];
-    if (!sug) return;
-    const r = applySuggestion(text, caret, sug.insert);
-    setText(r.text);
-    setCaret(r.caret);
-    setHl(0);
-    requestAnimationFrame(() => {
-      input.current?.focus();
-      input.current?.setSelectionRange(r.caret, r.caret);
-    });
-  };
-
   const submit = async () => {
     const id = await quickAdd(text, { projectId: defaultProjectId }, { description: details, checklist: list?.items });
     if (id) {
@@ -132,55 +112,24 @@ export const QuickAdd = forwardRef<HTMLInputElement, Props>(function QuickAdd({ 
         ref={input}
         autoFocus={autoFocus}
         aria-label="Add a task"
-        role="combobox"
-        aria-autocomplete="list"
-        aria-expanded={open}
-        aria-controls="qa-suggest"
-        aria-activedescendant={open ? `qa-s${active}` : undefined}
+        {...sg.comboProps('qa-suggest')}
         placeholder="Add a task: Call accountant fri 14:00 !high #finance @Work/Admin"
         value={text}
         onChange={(e) => {
           setText(e.target.value);
           trackCaret(e.target);
-          setHl(0);
-          setClosedFor(null);
+          sg.typed();
         }}
         onSelect={(e) => trackCaret(e.currentTarget)}
         onKeyDown={(e) => {
-          if (open) {
-            if (e.key === 'ArrowDown') return (e.preventDefault(), setHl((active + 1) % suggestions.length));
-            if (e.key === 'ArrowUp') return (e.preventDefault(), setHl((active - 1 + suggestions.length) % suggestions.length));
-            if (e.key === 'Tab' || e.key === 'Enter') return (e.preventDefault(), accept(active));
-            if (e.key === 'Escape') return (e.preventDefault(), setClosedFor(`${word.start}:${word.word}`));
-          }
+          if (sg.onKeyDown(e)) return;
           if (e.key === 'Enter') void submit();
           if (e.key === 'Escape') (e.target as HTMLInputElement).blur();
         }}
       />
       <kbd className="qa-kbd" aria-hidden="true">{SHORTCUT}</kbd>
       <div className="qa-panel">
-        {open && (
-          <div className="qa-suggest" id="qa-suggest" role="listbox" aria-label="Suggestions">
-            {suggestions.map((sg, i) => (
-              <button
-                key={sg.insert + sg.kind}
-                id={`qa-s${i}`}
-                type="button"
-                role="option"
-                tabIndex={-1}
-                aria-selected={i === active}
-                className={i === active ? 'hl' : ''}
-                onMouseDown={(e) => e.preventDefault()}
-                onMouseEnter={() => setHl(i)}
-                onClick={() => accept(i)}
-              >
-                <span className={`qa-sg-dot k-${sg.kind}`} aria-hidden="true" />
-                <span className="qa-sg-label">{sg.label}</span>
-                {sg.hint && <span className="qa-sg-hint">{sg.hint}</span>}
-              </button>
-            ))}
-          </div>
-        )}
+        {sg.open && <SuggestList id="qa-suggest" suggestions={sg.suggestions} active={sg.active} setHl={sg.setHl} accept={sg.accept} />}
         {parsed && (parsed.chips.length > 0 || parsed.title) && (
           <div className="chips" aria-live="polite">
             {parsed.title && <span className="small muted">{parsed.title}</span>}
