@@ -49,7 +49,7 @@ export const QuickAdd = forwardRef<HTMLInputElement, Props>(function QuickAdd({ 
         <div className="chips" aria-live="polite">
           {parsed.title && <span className="small muted">{parsed.title}</span>}
           {parsed.chips.map((c, i) => (
-            <span className="chip" key={i}>{c.kind === 'date' ? formatDue(c.label, null, toDateStr(new Date())) : c.label}</span>
+            <span className={`chip k-${c.kind}`} key={i}>{c.kind === 'date' ? formatDue(c.label, null, toDateStr(new Date())) : c.label}</span>
           ))}
         </div>
       )}

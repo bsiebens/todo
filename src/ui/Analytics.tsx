@@ -101,7 +101,7 @@ export function AnalyticsView({ onNavigate }: { onNavigate: (v: View) => void })
       </div>
 
       <div className="an-grid">
-        <Card title="Created vs completed" wide>
+        <Card title="Created vs completed" span2>
           <ColumnChart
             points={a.trend}
             series={[
@@ -110,6 +110,9 @@ export function AnalyticsView({ onNavigate }: { onNavigate: (v: View) => void })
             ]}
           />
           <TrendTable trend={a.trend} />
+        </Card>
+        <Card title="By priority">
+          <Breakdown rows={a.byPriority} range={rangeLabel} />
         </Card>
         <Card title="Open tasks over time">
           <LineChart points={a.trend} value={(p) => p.open} format={(v) => String(v)} color="var(--an-s1)" label="Open" />
@@ -128,9 +131,6 @@ export function AnalyticsView({ onNavigate }: { onNavigate: (v: View) => void })
         </Card>
         <Card title="By tag">
           {a.byTag.length ? <Breakdown rows={a.byTag} range={rangeLabel} onOpen={(r) => onNavigate({ kind: 'tag', id: r.key })} /> : <p className="small muted">No tagged tasks.</p>}
-        </Card>
-        <Card title="By priority">
-          <Breakdown rows={a.byPriority} range={rangeLabel} />
         </Card>
       </div>
     </div>
@@ -156,9 +156,9 @@ function Tile({ label, value, sub, hint, tone, onClick }: { label: string; value
   );
 }
 
-function Card({ title, note, wide, children }: { title: string; note?: string; wide?: boolean; children: ReactNode }) {
+function Card({ title, note, wide, span2, children }: { title: string; note?: string; wide?: boolean; span2?: boolean; children: ReactNode }) {
   return (
-    <section className={`an-card ${wide ? 'wide' : ''}`}>
+    <section className={`an-card ${wide ? 'wide' : ''} ${span2 ? 'span2' : ''}`}>
       <h3>{title}</h3>
       {note && <p className="an-note">{note}</p>}
       {children}
