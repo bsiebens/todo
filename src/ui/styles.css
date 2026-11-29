@@ -232,7 +232,8 @@ kbd { font-family: inherit; font-size: 11px; color: var(--text-3); border: 1px s
 .chip.k-priority { background: var(--soon-soft); color: var(--soon); }
 .chip.k-repeat { background: var(--chip-repeat-bg); color: var(--chip-repeat); }
 .chip.k-estimate { background: var(--chip-est-bg); color: var(--chip-est); }
-.chip.k-context { background: var(--chip-est-bg); color: var(--text); }
+.chip.k-context { background: var(--soon-soft); color: var(--warn); }
+.chip.k-checklist { background: var(--chip-est-bg); color: var(--chip-est); }
 .chip.k-focus { background: var(--chip-est-bg); color: var(--p2-text); }
 
 .segmented { display: inline-flex; padding: 3px; gap: 2px; background: var(--hover); border-radius: 10px; }
