@@ -145,7 +145,7 @@ export function QuickEntry() {
             {parsed?.chips
               .filter((c) => c.kind !== 'project')
               .map((c, i) => (
-                <span className="chip" key={i}>{c.kind === 'date' ? formatDue(c.label, null, today) : c.label}</span>
+                <span className={`chip k-${c.kind}`} key={i}>{c.kind === 'date' ? formatDue(c.label, null, today) : c.label}</span>
               ))}
           </span>
         )}
