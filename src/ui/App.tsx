@@ -10,6 +10,7 @@ import { THEME_PREFS, useTheme } from './theme';
 import { TuningView } from './Tuning';
 import { useActions } from './actions';
 import { AnalyticsView } from './Analytics';
+import { Calendar } from './Calendar';
 import { ContextSwitch } from './ContextSwitch';
 import { Icon } from './Icon';
 import { downloadExport, ProjectsView, SettingsView, TagsView } from './Manage';
@@ -305,6 +306,7 @@ export function App() {
                     )}
                     {ctxButton('phone-only')}
                   </div>
+                  {view.kind === 'upcoming' && <Calendar day={view.day} onPickDay={(day) => setView({ kind: 'upcoming', day })} onOpenTask={setSelected} />}
                   {view.kind === 'filter' && <FilterHeader id={view.id} onNavigate={navigate} />}
                   {view.kind === 'search' && (
                     <>
@@ -333,6 +335,7 @@ export function App() {
                       showHidden={showHidden}
                       onToggleHidden={() => setShowHidden(!showHidden)}
                       pickable={view.kind === 'plan'}
+                      draggableRows={view.kind === 'upcoming'}
                       onPlan={view.kind === 'focus' ? () => navigate({ kind: 'plan' }) : undefined}
                       onClearFocus={view.kind === 'focus' ? clearFocus : undefined}
                     />

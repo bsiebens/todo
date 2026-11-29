@@ -57,3 +57,23 @@ describe('All open view', () => {
     expect(section('Everything else')).toEqual(['calm']);
   });
 });
+
+describe('Upcoming view', () => {
+  const dated = [
+    makeTask({ id: 'a', dueDate: '2026-11-27' }),
+    makeTask({ id: 'b', dueDate: '2026-11-27', dueTime: '08:00' }),
+    makeTask({ id: 'c', dueDate: '2026-11-28' }),
+  ];
+
+  it('lists only the picked calendar day, timed tasks first', () => {
+    const { r } = run(snap(dated), { kind: 'upcoming', day: '2026-11-27' });
+    expect(r.sections.length).toBe(1);
+    expect(r.sections[0]!.title).toBe('Friday 27 November');
+    expect(r.sections[0]!.tasks.map((t) => t.id)).toEqual(['b', 'a']);
+  });
+
+  it('names today and tomorrow in the day heading', () => {
+    expect(run(snap(dated), { kind: 'upcoming', day: '2026-11-25' }).r.sections[0]!.title).toBe('Today · Wednesday 25 November');
+    expect(run(snap(dated), { kind: 'upcoming', day: '2026-11-26' }).r.sections[0]!.title).toBe('Tomorrow · Thursday 26 November');
+  });
+});

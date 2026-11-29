@@ -1,0 +1,66 @@
+/* Upcoming calendar. Colors come from the tokens in styles.css. */
+.calendar { margin: 0 0 18px; }
+.cal-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.cal-title { font-size: 16px; font-weight: 650; margin: 0 auto 0 2px; }
+.cal-bar .btn.small { min-height: 32px; height: 32px; padding: 0 12px; }
+.cal-bar .icon.flip { transform: scaleX(-1); }
+
+.calendar .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 9px; background: var(--hover); margin-right: 6px; }
+.calendar .seg button { border: 0; background: none; color: var(--text-2); font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 7px; cursor: pointer; }
+.calendar .seg button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+
+.cal-grid { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.cal-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal-row + .cal-row { border-top: 1px solid var(--border); }
+.cal-wd { padding: 7px 8px; font-size: 11px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
+.cal-head { background: var(--surface-2); }
+
+.cal-day { min-height: 84px; padding: 5px; display: flex; flex-direction: column; gap: 3px; cursor: pointer; min-width: 0; }
+.cal-day + .cal-day { border-left: 1px solid var(--border); }
+.week .cal-day { min-height: 150px; }
+.cal-day.weekend { background: var(--surface-2); }
+.cal-day:hover { background: var(--hover); }
+.cal-day.picked { background: var(--accent-soft); }
+.cal-day.drop { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.cal-day.outside .cal-num, .cal-day.past .cal-num { color: var(--text-3); }
+
+.cal-num { align-self: flex-start; min-width: 26px; height: 22px; padding: 0 6px; border: 0; border-radius: 11px; background: none; color: var(--text); font: inherit; font-size: 12px; font-weight: 550; cursor: pointer; }
+.cal-day.today .cal-num { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.cal-day.picked:not(.today) .cal-num { color: var(--accent-text); font-weight: 700; }
+
+.cal-items { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cal-chip {
+  display: flex; align-items: center; gap: 4px; min-width: 0; width: 100%;
+  border: 0; border-radius: 5px; padding: 1px 6px; text-align: left; cursor: pointer;
+  font: inherit; font-size: 12px; line-height: 17px; color: var(--text);
+  background: color-mix(in srgb, var(--chip) 14%, transparent);
+  box-shadow: inset 2px 0 0 var(--chip);
+}
+.cal-chip:hover { background: color-mix(in srgb, var(--chip) 24%, transparent); }
+.cal-chip.hot { font-weight: 600; }
+.cal-chip.projected { background: none; box-shadow: none; outline: 1px dashed color-mix(in srgb, var(--chip) 55%, transparent); outline-offset: -1px; color: var(--text-2); }
+.cal-chip .icon { flex-shrink: 0; }
+.cal-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-time { color: var(--text-2); margin-right: 4px; font-variant-numeric: tabular-nums; }
+.week .cal-chip { align-items: flex-start; }
+.week .cal-text { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.week .cal-chip .icon { margin-top: 3px; }
+.cal-more { font-size: 11px; color: var(--text-2); padding-left: 6px; }
+
+.cal-note { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 10px 2px 0; }
+.cal-pickbar { display: flex; justify-content: flex-end; margin-top: 8px; }
+
+/* Phone: compact cells with a dot per task instead of titles. */
+@media (max-width: 719px) {
+  .cal-title { flex-basis: 100%; margin-bottom: 2px; }
+  .calendar .seg { margin-right: auto; }
+  .cal-day { min-height: 52px; padding: 4px 2px; align-items: center; gap: 4px; }
+  .week .cal-day { min-height: 60px; }
+  .cal-num { align-self: center; min-width: 30px; height: 26px; font-size: 14px; }
+  .cal-items { flex-direction: row; justify-content: center; flex-wrap: wrap; gap: 3px; }
+  .cal-chip { width: 6px; height: 6px; padding: 0; border-radius: 50%; background: var(--chip); box-shadow: none; pointer-events: none; }
+  .cal-chip.projected { background: none; outline: 1px solid var(--chip); outline-offset: 0; }
+  .cal-chip .cal-text, .cal-chip .icon { display: none; }
+  .cal-more { display: none; }
+  .cal-wd { text-align: center; padding: 6px 0; }
+}
