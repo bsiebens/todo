@@ -3,6 +3,7 @@ import { formatDue, toDateStr } from '../domain/dates';
 import { carriedOver, pickedToday } from '../domain/focus';
 import { isOpen, PRIORITY_LABELS, type Id, type Task } from '../domain/types';
 import { useActions } from './actions';
+import { DRAG_TYPE } from './Calendar';
 import { Icon } from './Icon';
 import { useDerived, useStore } from './state';
 import type { ViewResult } from './views';
@@ -21,9 +22,11 @@ interface Props {
   onClearFocus?: () => void;
   /** Show a one-click star on each row to add it to (or take it out of) Focus. */
   pickable?: boolean;
+  /** Rows can be dragged onto a calendar day to move their due date (Upcoming). */
+  draggableRows?: boolean;
 }
 
-export function TaskList({ result, selected, onSelect, showProject, onToggleHidden, showHidden, hasAnyTasks = true, onPlan, onClearFocus, pickable = false }: Props) {
+export function TaskList({ result, selected, onSelect, showProject, onToggleHidden, showHidden, hasAnyTasks = true, onPlan, onClearFocus, pickable = false, draggableRows = false }: Props) {
   const total = result.sections.reduce((a, s) => a + s.tasks.length, 0);
   return (
     <>
@@ -38,7 +41,7 @@ export function TaskList({ result, selected, onSelect, showProject, onToggleHidd
           {sec.tasks.length > 0 && (
             <div className="rows">
               {sec.tasks.map((t) => (
-                <Row key={t.id} task={t} selected={selected === t.id} onSelect={onSelect} showProject={showProject} pickable={pickable} />
+                <Row key={t.id} task={t} selected={selected === t.id} onSelect={onSelect} showProject={showProject} pickable={pickable} draggable={draggableRows} />
               ))}
             </div>
           )}
@@ -75,7 +78,7 @@ export function TaskList({ result, selected, onSelect, showProject, onToggleHidd
   );
 }
 
-function Row({ task, selected, onSelect, showProject, pickable }: { task: Task; selected: boolean; onSelect: (id: Id) => void; showProject: boolean; pickable: boolean }) {
+function Row({ task, selected, onSelect, showProject, pickable, draggable }: { task: Task; selected: boolean; onSelect: (id: Id) => void; showProject: boolean; pickable: boolean; draggable: boolean }) {
   const d = useDerived();
   const store = useStore();
   const { changeStatus } = useActions();
@@ -151,6 +154,15 @@ function Row({ task, selected, onSelect, showProject, pickable }: { task: Task; 
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       data-task={task.id}
+      draggable={draggable && isOpen(task)}
+      onDragStart={
+        draggable
+          ? (e) => {
+              e.dataTransfer.setData(DRAG_TYPE, task.id);
+              e.dataTransfer.effectAllowed = 'move';
+            }
+          : undefined
+      }
       role="button"
       tabIndex={-1}
       aria-selected={selected}

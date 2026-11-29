@@ -1,4 +1,4 @@
-import { addDays, formatDue, toDateStr } from '../domain/dates';
+import { addDays, formatDue, parseDateStr, toDateStr } from '../domain/dates';
 import { carriedOver, inFocus, pickedToday } from '../domain/focus';
 import { isOpen, type Id, type Task } from '../domain/types';
 import type { Snapshot } from '../db/store';
@@ -7,7 +7,8 @@ import { byUrgency, type Derived } from './state';
 export type View =
   | { kind: 'focus' }
   | { kind: 'plan' }
-  | { kind: 'upcoming' }
+  /** day: the calendar day picked in Upcoming (YYYY-MM-DD); the list then shows only that day. */
+  | { kind: 'upcoming'; day?: string }
   | { kind: 'inbox' }
   | { kind: 'project'; id: Id }
   | { kind: 'tag'; id: Id }
@@ -31,6 +32,18 @@ export interface ViewResult {
   hidden?: { blocked: number; later: number };
   /** Focus only: how many tasks the All open list suggests for today. */
   suggested?: number;
+}
+
+const LONG_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const LONG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** "Today · Tuesday 1 December", "Wednesday 2 December", "Friday 1 January 2027". */
+export function dayTitle(day: string, today: string): string {
+  const d = parseDateStr(day);
+  let s = `${LONG_DAYS[d.getDay()]} ${d.getDate()} ${LONG_MONTHS[d.getMonth()]}`;
+  if (d.getFullYear() !== parseDateStr(today).getFullYear()) s += ` ${d.getFullYear()}`;
+  const rel = day === today ? 'Today' : day === addDays(today, 1) ? 'Tomorrow' : day === addDays(today, -1) ? 'Yesterday' : '';
+  return rel ? `${rel} · ${s}` : s;
 }
 
 /** Most tasks the All open list suggests for today. */
@@ -87,6 +100,11 @@ export function selectView(view: View, s: Snapshot, d: Derived, opts: { showHidd
       return { title: 'All open tasks', sections };
     }
     case 'upcoming': {
+      if (view.day) {
+        const day = view.day;
+        const due = open.filter((t) => t.dueDate === day).sort((a, b) => (a.dueTime ?? '99').localeCompare(b.dueTime ?? '99') || sortU(a, b));
+        return { title: 'Upcoming', sections: [{ title: dayTitle(day, today), tasks: due }] };
+      }
       const dated = open.filter((t) => t.dueDate).sort((a, b) => `${a.dueDate}${a.dueTime ?? '99'}`.localeCompare(`${b.dueDate}${b.dueTime ?? '99'}`));
       const groups = new Map<string, Task[]>();
       const push = (k: string, t: Task) => {

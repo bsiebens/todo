@@ -23,6 +23,12 @@ export interface Session {
   deviceId: string;
 }
 
+/**
+ * What a token may do. `full`: everything (a signed-in device). `share`: only add tasks
+ * through POST /api/share; it can't read anything, so a leaked share key exposes no tasks.
+ */
+export type Scope = 'full' | 'share';
+
 export interface AuthConfig {
   appUrl: string; // https://todo.example.com
   setupCode: string;
@@ -76,15 +82,17 @@ export class Auth {
     return (await this.accountId()) ?? (await this.db.query<{ id: string }>('INSERT INTO account (id) VALUES ($1) RETURNING id', [randomUUID()]))[0]!.id;
   }
 
-  async authenticate(header: string | undefined): Promise<Session> {
+  /** Checks a token. Share keys only pass where `allow` is 'share'. */
+  async authenticate(header: string | undefined, allow: Scope = 'full'): Promise<Session> {
     const token = header?.startsWith('Bearer ') ? header.slice(7).trim() : '';
     if (!token) throw new AuthError(401, 'Not signed in');
-    const rows = await this.db.query<{ id: string; account_id: string; last_seen_at: Date | null }>(
-      'SELECT id, account_id, last_seen_at FROM device WHERE token_hash = $1 AND revoked_at IS NULL',
+    const rows = await this.db.query<{ id: string; account_id: string; last_seen_at: Date | null; scope: Scope }>(
+      'SELECT id, account_id, last_seen_at, scope FROM device WHERE token_hash = $1 AND revoked_at IS NULL',
       [sha256(token)],
     );
     const d = rows[0];
     if (!d) throw new AuthError(401, 'This device was signed out');
+    if (d.scope === 'share' && allow !== 'share') throw new AuthError(403, 'A share key can only add tasks.');
     const last = this.seen.get(d.id) ?? d.last_seen_at?.getTime() ?? 0;
     if (Date.now() - last > 5 * 60_000) {
       this.seen.set(d.id, Date.now());
@@ -93,11 +101,19 @@ export class Auth {
     return { accountId: d.account_id, deviceId: d.id };
   }
 
-  private async issueToken(accountId: string, deviceName: string): Promise<{ token: string; deviceId: string }> {
+  private async issueToken(accountId: string, deviceName: string, scope: Scope = 'full'): Promise<{ token: string; deviceId: string }> {
     const token = randomBytes(32).toString('base64url');
     const deviceId = randomUUID();
-    await this.db.query('INSERT INTO device (id, account_id, name, token_hash) VALUES ($1,$2,$3,$4)', [deviceId, accountId, cleanName(deviceName), sha256(token)]);
+    await this.db.query('INSERT INTO device (id, account_id, name, token_hash, scope) VALUES ($1,$2,$3,$4,$5)', [deviceId, accountId, cleanName(deviceName), sha256(token), scope]);
     return { token, deviceId };
+  }
+
+  /**
+   * A share key for a Shortcut or the Outlook add-in: it can add tasks and nothing else.
+   * Made from a signed-in device, listed with the devices and revoked the same way.
+   */
+  async createShareKey(session: Session, name: string): Promise<{ token: string; deviceId: string }> {
+    return this.issueToken(session.accountId, name || 'Share key', 'share');
   }
 
   private throttle() {
@@ -224,11 +240,18 @@ export class Auth {
   // ---------- Devices and passkeys list ----------
 
   async devices(session: Session) {
-    const rows = await this.db.query<{ id: string; name: string; created_at: Date; last_seen_at: Date | null }>(
-      'SELECT id, name, created_at, last_seen_at FROM device WHERE account_id = $1 AND revoked_at IS NULL ORDER BY created_at',
+    const rows = await this.db.query<{ id: string; name: string; created_at: Date; last_seen_at: Date | null; scope: Scope }>(
+      'SELECT id, name, created_at, last_seen_at, scope FROM device WHERE account_id = $1 AND revoked_at IS NULL ORDER BY created_at',
       [session.accountId],
     );
-    return rows.map((r) => ({ id: r.id, name: r.name, createdAt: r.created_at.toISOString(), lastSeenAt: r.last_seen_at?.toISOString() ?? null, current: r.id === session.deviceId }));
+    return rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      createdAt: r.created_at.toISOString(),
+      lastSeenAt: r.last_seen_at?.toISOString() ?? null,
+      current: r.id === session.deviceId,
+      ...(r.scope === 'share' ? { shareKey: true } : {}),
+    }));
   }
 
   async revokeDevice(session: Session, deviceId: string) {

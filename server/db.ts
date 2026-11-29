@@ -147,6 +147,10 @@ const MIGRATIONS: string[] = [
     value jsonb NOT NULL
   );
   `,
+  // Share keys: a device token that may only add tasks (iPhone/Mac Shortcuts, the Outlook add-in).
+  `
+  ALTER TABLE device ADD COLUMN scope text NOT NULL DEFAULT 'full';
+  `,
 ];
 
 export async function migrate(db: Db): Promise<void> {

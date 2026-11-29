@@ -13,6 +13,8 @@ interface Props {
   defaultProjectId?: Id | null;
   onCreated?: (id: Id) => void;
   autoFocus?: boolean;
+  /** Text to start with (something shared to ToDo). */
+  initialText?: string;
 }
 
 export const SHORTCUT = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K';
@@ -33,14 +35,14 @@ export const SYNTAX_HINT: [string, string][] = [
  * One line, parsed into chips as you type, with suggestions for #tags, @projects and
  * ^words, a details line, and ideas taken from similar earlier tasks. Enter saves.
  */
-export const QuickAdd = forwardRef<HTMLInputElement, Props>(function QuickAdd({ defaultProjectId, onCreated, autoFocus }, ref) {
+export const QuickAdd = forwardRef<HTMLInputElement, Props>(function QuickAdd({ defaultProjectId, onCreated, autoFocus, initialText }, ref) {
   const s = useSnapshot();
   const d = useDerived();
   const { quickAdd } = useActions();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText ?? '');
   const [details, setDetails] = useState('');
   const [list, setList] = useState<{ from: string; items: ChecklistItem[] } | null>(null);
-  const [caret, setCaret] = useState(0);
+  const [caret, setCaret] = useState((initialText ?? '').length);
   const [hl, setHl] = useState(0);
   const [closedFor, setClosedFor] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);

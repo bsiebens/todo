@@ -18,6 +18,7 @@ Design: see the "ToDo App: Technical & UI Design" doc. This repository holds pha
 - Checklists: real checklist items on each task (tick, edit, reorder with drag or Alt+↑/↓, paste several lines); old `- [ ]` lines in descriptions are moved over automatically
 - Views: Focus, Upcoming, Inbox, project, tag, Logbook, Search with filters (`#tag project:Work due<7d !high status:done`)
 - Focus is today's list: what you starred for today plus anything in progress. It starts empty each morning. **All open** lists every open task, suggests the most urgent ones and yesterday's leftovers first, and one click on the star puts a task in Focus
+- Upcoming has a month or week calendar: each day shows its tasks (dots on a phone), the later dates of scheduled repeats are shown dashed, click a day to list only that day, and drag a task onto a day to move its due date
 - Saved filters: save any search under a name; it shows in the sidebar and syncs to your other devices
 - Keyboard: `j`/`k` move, `x` done, `s` start/pause, `e` edit title, `n` note, `/` search, `Ctrl/Cmd+K` quick add, `Ctrl/Cmd+P` command palette (go anywhere, act on the selected task, add or find a task), `Esc` close
 - Phone: tab bar, + button with quick-add sheet, swipe right for done, swipe left for start/pause
@@ -26,7 +27,8 @@ Design: see the "ToDo App: Technical & UI Design" doc. This repository holds pha
 - Sync between devices through your own server: per-field merge, works offline, live updates while open
 - Sign-in with passkeys, a one-time code from another device, or a code by email; devices can be signed out remotely
 - Reminders by Web Push: at the due time (or before) and a morning summary
-- Desktop app: tray icon, global shortcut that opens a small quick-entry window (Ctrl+Alt+N), native reminder notifications, start at login. Installers are on the Releases page; see [docs/desktop.md](docs/desktop.md), which also covers releasing a new version
+- Desktop app: tray / menu bar menu with today's Focus list, global shortcut that opens a small quick-entry window (Ctrl+Alt+N), native reminder notifications, start at login. Installers are on the Releases page; see [docs/desktop.md](docs/desktop.md), which also covers releasing a new version
+- Share to ToDo: from the share sheet on iPhone, iPad and Mac (a Shortcut), the Mac Services menu, the Windows share sheet (installed web app) and an Outlook add-in. Uses share keys that can only add tasks; see [docs/share.md](docs/share.md)
 
 ## Development
 
