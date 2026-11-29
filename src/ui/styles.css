@@ -209,6 +209,8 @@ kbd { font-family: inherit; font-size: 11px; color: var(--text-3); border: 1px s
 .btn.on { background: var(--accent-soft); border-color: transparent; color: var(--accent-text); }
 .btn.danger { color: var(--danger); }
 .btn.danger:hover:not(:disabled) { background: var(--danger-soft); border-color: transparent; }
+.btn.destructive { background: var(--danger); border-color: var(--danger); color: var(--surface); }
+.btn.destructive:hover:not(:disabled) { filter: brightness(1.08); }
 .btn.ghost { border-color: transparent; background: none; box-shadow: none; }
 .iconbtn {
   display: inline-grid; place-items: center; border: none; background: none; color: var(--text-2);
@@ -486,6 +488,8 @@ textarea.desc { width: 100%; min-height: 96px; resize: vertical; line-height: 1.
 .modal-bg { position: fixed; inset: 0; background: var(--scrim); display: grid; place-items: center; z-index: 50; padding: 16px; animation: fade .15s ease-out; }
 .modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; width: min(460px, 100%); box-shadow: var(--shadow-lg); animation: pop .18s ease-out; }
 .modal h2 { margin: 0 0 8px; font-size: 18px; }
+.ask-bg { z-index: 60; }
+.modal.ask h2 { overflow-wrap: anywhere; }
 .modal textarea { width: 100%; min-height: 80px; margin-top: 4px; }
 .toast {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 60;

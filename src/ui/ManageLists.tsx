@@ -190,7 +190,7 @@ export function ProjectsView({ onOpen }: { onOpen: (id: string) => void }) {
 function ProjectRow({ project: p, depth, count, onOpen }: { project: Project; depth: number; count: number; onOpen: (id: string) => void }) {
   const store = useStore();
   const { tree } = useDerived();
-  const { notify } = useActions();
+  const { notify, ask } = useActions();
   const [menu, setMenu] = useState(false);
   const rowRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -268,7 +268,7 @@ function ProjectRow({ project: p, depth, count, onOpen }: { project: Project; de
             danger
             onClick={() => {
               close();
-              if (confirm(`Delete "${p.name}"? Its tasks and sub-projects move up one level.`)) void store.deleteProject(p.id);
+              void ask({ title: `Delete "${p.name}"?`, body: 'Its tasks and sub-projects move up one level.', confirm: 'Delete project', danger: true }).then((yes) => { if (yes) void store.deleteProject(p.id); });
             }}
           >
             Delete project
@@ -322,7 +322,7 @@ export function TagsView({ onOpen }: { onOpen: (id: string) => void }) {
 
 function TagRow({ tag: t, count, onOpen }: { tag: Tag; count: number; onOpen: (id: string) => void }) {
   const store = useStore();
-  const { notify } = useActions();
+  const { notify, ask } = useActions();
   const [menu, setMenu] = useState(false);
   const rowRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -370,7 +370,7 @@ function TagRow({ tag: t, count, onOpen }: { tag: Tag; count: number; onOpen: (i
             danger
             onClick={() => {
               close();
-              if (confirm(`Delete #${t.name}? It is removed from its tasks.`)) void store.deleteTag(t.id);
+              void ask({ title: `Delete #${t.name}?`, body: 'It is removed from its tasks.', confirm: 'Delete tag', danger: true }).then((yes) => { if (yes) void store.deleteTag(t.id); });
             }}
           >
             Delete tag
