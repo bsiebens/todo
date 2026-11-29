@@ -7,10 +7,11 @@ mod db;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use serde::Deserialize;
 use tauri::{
-    menu::{Menu, MenuItem, PredefinedMenuItem},
-    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent,
+    menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
+    tray::{MouseButton, TrayIconBuilder, TrayIconEvent},
+    AppHandle, Emitter, Manager, Runtime, WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
 
 /// Whether the window's close button hides to the tray (true) or quits.
@@ -144,9 +145,168 @@ fn quick_ready() {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn menu_titles_are_short_and_on_one_line() {
+        assert_eq!(menu_title("  Call\n accountant  "), "Call accountant");
+        assert_eq!(menu_title(""), "Untitled");
+        let long = "a".repeat(60);
+        let t = menu_title(&long);
+        assert_eq!(t.chars().count(), 48);
+        assert!(t.ends_with('…'));
+    }
+
+    #[test]
+    fn tray_state_reads_the_main_windows_message() {
+        let s: TrayState = serde_json::from_str(
+            r#"{"signedIn":true,"tasks":[{"id":"a","title":"Write report","inProgress":true}],"more":2,"contextMode":"auto","context":"office"}"#,
+        )
+        .unwrap();
+        assert!(s.signed_in);
+        assert_eq!(s.tasks[0], TrayTask { id: "a".into(), title: "Write report".into(), in_progress: true });
+        assert_eq!(context_label(&s), "Where you are: Office (automatic)");
+        // Missing fields (signed out) fall back to an empty menu state.
+        assert_eq!(serde_json::from_str::<TrayState>("{}").unwrap(), TrayState::default());
+    }
+}
+
 #[tauri::command]
 fn quit(app: AppHandle) {
     app.exit(0);
+}
+
+const TRAY: &str = "main";
+
+/// What the tray menu shows, sent by the main window whenever it changes. Nothing
+/// about tasks is sent until this computer is signed in, so the menu shows no titles before.
+#[derive(Deserialize, Default, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+struct TrayState {
+    signed_in: bool,
+    /// Today's Focus list, in order (in progress first).
+    tasks: Vec<TrayTask>,
+    /// How many more are on today's list than shown.
+    more: u32,
+    /// "auto", "home" or "office".
+    context_mode: String,
+    /// Where you are now: "home" or "office".
+    context: String,
+}
+
+#[derive(Deserialize, Default, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+struct TrayTask {
+    id: String,
+    title: String,
+    in_progress: bool,
+}
+
+/// Most tasks the menu lists; the rest are behind "N more…".
+const TRAY_TASKS: usize = 8;
+
+/// A task title short enough for a menu line.
+fn menu_title(title: &str) -> String {
+    let t = title.split_whitespace().collect::<Vec<_>>().join(" ");
+    let t = if t.is_empty() { "Untitled".to_string() } else { t };
+    if t.chars().count() > 48 {
+        format!("{}…", t.chars().take(47).collect::<String>().trim_end())
+    } else {
+        t
+    }
+}
+
+fn context_label(state: &TrayState) -> String {
+    let here = if state.context == "office" { "Office" } else { "Home" };
+    if state.context_mode == "auto" {
+        format!("Where you are: {here} (automatic)")
+    } else {
+        format!("Where you are: {here}")
+    }
+}
+
+/// The tray / menu bar menu: open and add, today's Focus list (a click opens the task),
+/// where you are (home or office), sync, settings and quit.
+fn tray_menu<R: Runtime>(app: &AppHandle<R>, state: &TrayState) -> tauri::Result<Menu<R>> {
+    let mut items: Vec<Box<dyn IsMenuItem<R>>> = vec![
+        Box::new(MenuItem::with_id(app, "show", "Open ToDo", true, None::<&str>)?),
+        Box::new(MenuItem::with_id(app, "quick-add", "New task…", true, None::<&str>)?),
+        Box::new(PredefinedMenuItem::separator(app)?),
+    ];
+    if state.signed_in {
+        let today = if state.tasks.is_empty() { "Today: nothing picked yet".to_string() } else { "Today".to_string() };
+        items.push(Box::new(MenuItem::with_id(app, "today", today, false, None::<&str>)?));
+        for t in state.tasks.iter().take(TRAY_TASKS) {
+            let mark = if t.in_progress { "▶ " } else { "    " };
+            items.push(Box::new(MenuItem::with_id(app, format!("task:{}", t.id), format!("{mark}{}", menu_title(&t.title)), true, None::<&str>)?));
+        }
+        let hidden = state.more as usize + state.tasks.len().saturating_sub(TRAY_TASKS);
+        if hidden > 0 {
+            items.push(Box::new(MenuItem::with_id(app, "focus", format!("    {hidden} more…"), true, None::<&str>)?));
+        } else if state.tasks.is_empty() {
+            items.push(Box::new(MenuItem::with_id(app, "plan", "Plan today…", true, None::<&str>)?));
+        }
+        items.push(Box::new(PredefinedMenuItem::separator(app)?));
+        let mode = state.context_mode.as_str();
+        let auto = CheckMenuItem::with_id(app, "ctx:auto", "Automatic (office hours)", true, mode == "auto", None::<&str>)?;
+        let home = CheckMenuItem::with_id(app, "ctx:home", "Home", true, mode == "home", None::<&str>)?;
+        let office = CheckMenuItem::with_id(app, "ctx:office", "Office", true, mode == "office", None::<&str>)?;
+        items.push(Box::new(Submenu::with_items(app, context_label(state), true, &[&auto, &home, &office])?));
+        items.push(Box::new(MenuItem::with_id(app, "sync", "Sync now", true, None::<&str>)?));
+        items.push(Box::new(MenuItem::with_id(app, "settings", "Settings…", true, None::<&str>)?));
+        items.push(Box::new(PredefinedMenuItem::separator(app)?));
+    }
+    items.push(Box::new(MenuItem::with_id(app, "quit", "Quit ToDo", true, None::<&str>)?));
+    let refs: Vec<&dyn IsMenuItem<R>> = items.iter().map(|i| i.as_ref()).collect();
+    Menu::with_items(app, &refs)
+}
+
+/// The last state the menu was built from, so an unchanged list doesn't rebuild it.
+struct TrayMenuState(std::sync::Mutex<TrayState>);
+
+/// The main window sends today's list and where you are; the tray menu is rebuilt from it.
+#[tauri::command]
+async fn set_tray_state(app: AppHandle, state: TrayState) -> Result<(), String> {
+    {
+        let last = app.state::<TrayMenuState>();
+        let mut last = last.0.lock().map_err(|e| e.to_string())?;
+        if *last == state {
+            return Ok(());
+        }
+        *last = state.clone();
+    }
+    let menu = tray_menu(&app, &state).map_err(|e| e.to_string())?;
+    if let Some(tray) = app.tray_by_id(TRAY) {
+        tray.set_menu(Some(menu)).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// A tray menu choice that the main window carries out (it owns the data and the views).
+fn tray_action(app: &AppHandle, id: &str) {
+    match id {
+        "show" => show_main(app),
+        "quick-add" => show_quick(app),
+        "quit" => app.exit(0),
+        _ => {
+            let action = if let Some(task) = id.strip_prefix("task:") {
+                serde_json::json!({ "kind": "task", "id": task })
+            } else if let Some(mode) = id.strip_prefix("ctx:") {
+                serde_json::json!({ "kind": "context", "mode": mode })
+            } else if matches!(id, "focus" | "plan" | "sync" | "settings") {
+                serde_json::json!({ "kind": id })
+            } else {
+                return;
+            };
+            // Sync and where-you-are changes happen in the background; the rest show the window.
+            if !matches!(id, "sync") && !id.starts_with("ctx:") {
+                show_main(app);
+            }
+            let _ = app.emit_to(MAIN, "tray-action", action);
+        }
+    }
 }
 
 pub fn run() {
@@ -181,30 +341,25 @@ pub fn run() {
         )
         .plugin(tauri_plugin_notification::init())
         .manage(CloseToTray(AtomicBool::new(true)))
-        .invoke_handler(tauri::generate_handler![set_close_to_tray, show_window, show_quick_entry, quick_window_theme, quick_ready, quit, db::db_query, db::db_batch])
+        .manage(TrayMenuState(std::sync::Mutex::new(TrayState::default())))
+        .invoke_handler(tauri::generate_handler![set_tray_state, set_close_to_tray, show_window, show_quick_entry, quick_window_theme, quick_ready, quit, db::db_query, db::db_batch])
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
             app.manage(db::Db::open(&dir.join("todo.sqlite3"))?);
 
-            let show = MenuItem::with_id(app, "show", "Open ToDo", true, None::<&str>)?;
-            let add = MenuItem::with_id(app, "quick-add", "New task…", true, None::<&str>)?;
-            let sep = PredefinedMenuItem::separator(app)?;
-            let quit = MenuItem::with_id(app, "quit", "Quit ToDo", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&show, &add, &sep, &quit])?;
+            // Until the main window sends today's list (once signed in): open, add, quit.
+            let menu = tray_menu(app.handle(), &TrayState::default())?;
 
-            let mut tray = TrayIconBuilder::with_id("main")
+            // Clicking the icon opens the menu, like other menu bar and tray apps. On
+            // Windows a double-click opens the window.
+            let mut tray = TrayIconBuilder::with_id(TRAY)
                 .tooltip("ToDo")
                 .menu(&menu)
-                .show_menu_on_left_click(false)
-                .on_menu_event(|app, event| match event.id.as_ref() {
-                    "show" => show_main(app),
-                    "quick-add" => show_quick(app),
-                    "quit" => app.exit(0),
-                    _ => {}
-                })
+                .show_menu_on_left_click(true)
+                .on_menu_event(|app, event| tray_action(app, event.id.as_ref()))
                 .on_tray_icon_event(|tray, event| {
-                    if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
+                    if let TrayIconEvent::DoubleClick { button: MouseButton::Left, .. } = event {
                         show_main(tray.app_handle());
                     }
                 });

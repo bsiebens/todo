@@ -1,4 +1,5 @@
 import { DependencyGraph } from '../src/domain/dependencies';
+import { uuidv7 } from '../src/domain/ids';
 import { Hlc } from '../src/sync/hlc';
 import { splitSetId, validateOp, type Op, type PullResponse, type PushResponse, type Rejected } from '../src/sync/protocol';
 import type { Db, Queryable } from './db';
@@ -77,6 +78,42 @@ export class SyncService {
       }
     });
     return { accepted, rejected, hlc: this.clock.now(), changed };
+  }
+
+  /**
+   * Adds a task to the Inbox on behalf of a share key (a Shortcut, the Outlook add-in).
+   * It is written as ordinary changes, so every device pulls it like one made elsewhere.
+   */
+  async addSharedTask(accountId: string, deviceId: string, task: { title: string; description: string; source: string }): Promise<string> {
+    const id = uuidv7();
+    const noteId = uuidv7();
+    const now = new Date().toISOString();
+    const fields: Record<string, unknown> = {
+      title: task.title,
+      description: task.description,
+      status: 'todo',
+      priority: 0,
+      focus: 0,
+      project_id: null,
+      sort_key: 'a0',
+      created_at: now,
+      updated_at: now,
+    };
+    const ops: Op[] = [
+      ...Object.entries(fields).map(([field, value]) => ({ entity: 'task' as const, id, field, value: JSON.stringify(value), hlc: this.clock.now() })),
+      ...Object.entries({ task_id: id, body: task.source ? `Created from ${task.source}` : 'Created', kind: 'system', created_at: now }).map(([field, value]) => ({
+        entity: 'note' as const,
+        id: noteId,
+        field,
+        value: JSON.stringify(value),
+        hlc: this.clock.now(),
+      })),
+    ];
+    for (const op of ops) if (validateOp(op)) throw new Error(`bad shared task: ${validateOp(op)}`);
+    await this.db.tx(async (q) => {
+      for (const op of ops) await this.write(q, accountId, deviceId, op);
+    });
+    return id;
   }
 
   async pull(accountId: string, deviceId: string, since: number, limit = 1000): Promise<PullResponse> {

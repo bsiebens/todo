@@ -365,3 +365,46 @@ describe('reminders', () => {
     stopAll(a, b);
   });
 });
+
+describe('share keys', () => {
+  it('add a task to the Inbox on every device, and can do nothing else', async () => {
+    const { a, b } = await twoDevices();
+    const key = await a.sync.api<{ token: string; deviceId: string }>('/share/keys', { body: { name: 'Outlook' } });
+
+    const r = await post<{ id: string }>('/share', { title: '  Reply to   Anna  ', notes: 'From: Anna\nAbout the budget', url: 'https://outlook.office.com/mail/id/1', source: 'Outlook' }, key.token);
+    expect(r.status).toBe(200);
+    await b.sync.syncNow();
+    const t = b.store.task(r.data.id);
+    expect(t).toMatchObject({ title: 'Reply to Anna', projectId: null, status: 'todo', description: 'From: Anna\nAbout the budget\n\nhttps://outlook.office.com/mail/id/1' });
+    expect(b.store.snapshot.notes.filter((n) => n.taskId === r.data.id).map((n) => n.body)).toEqual(['Created from Outlook']);
+
+    // A share key can't read or change anything, or make more keys.
+    const pull = await fetch(`${base}/api/sync/pull?since=0`, { headers: { authorization: `Bearer ${key.token}` } });
+    expect(pull.status).toBe(403);
+    expect((await post('/sync/push', { ops: [] }, key.token)).status).toBe(403);
+    expect((await post('/share/keys', { name: 'x' }, key.token)).status).toBe(403);
+    expect((await post('/auth/code/create', {}, key.token)).status).toBe(403);
+
+    // Bad input, no key, and a revoked key are refused.
+    expect((await post('/share', { title: '   ' }, key.token)).status).toBe(400);
+    expect((await post('/share', { title: 'x', url: 'javascript:alert(1)' }, key.token)).status).toBe(400);
+    expect((await post('/share', { title: 'x' })).status).toBe(401);
+    const listed = await a.sync.devices();
+    expect(listed.find((d) => d.id === key.deviceId)).toMatchObject({ name: 'Outlook', shareKey: true });
+    await a.sync.api(`/devices/${key.deviceId}`, { method: 'DELETE' });
+    expect((await post('/share', { title: 'x' }, key.token)).status).toBe(401);
+    stopAll(a, b);
+  });
+});
+
+describe('Outlook add-in', () => {
+  it("serves a manifest that points at this server's own pane", async () => {
+    const res = await fetch(`${base}/outlook/manifest.xml`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('application/xml');
+    const xml = await res.text();
+    expect(xml).toContain('<SourceLocation DefaultValue="https://todo.example.com/outlook/taskpane.html"/>');
+    expect(xml).toContain('<Permissions>ReadItem</Permissions>');
+    expect(xml).not.toMatch(/\$\{/);
+  });
+});

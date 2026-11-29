@@ -1,0 +1,17 @@
+:root { color-scheme: light dark; --accent: #2563eb; --text-2: #5b6472; --err: #b42318; --ok: #067647; }
+@media (prefers-color-scheme: dark) { :root { --accent: #6b9bff; --text-2: #a3abb8; --err: #f97066; --ok: #47cd89; } }
+body { margin: 0; font: 14px/1.45 "Segoe UI", -apple-system, system-ui, sans-serif; }
+main { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+h1 { font-size: 18px; margin: 0 0 4px; }
+form { display: flex; flex-direction: column; gap: 8px; }
+form[hidden] { display: none; }
+p { margin: 0; }
+label { font-weight: 600; }
+label.check { font-weight: 400; display: flex; gap: 8px; align-items: center; }
+input:not([type]), input[type="text"] { font: inherit; padding: 7px 9px; border: 1px solid #8a8f98; border-radius: 6px; background: transparent; color: inherit; }
+button { font: inherit; font-weight: 600; padding: 8px 14px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; align-self: flex-start; }
+button:disabled { opacity: .6; cursor: default; }
+.hint, .foot { color: var(--text-2); font-size: 13px; }
+a { color: var(--accent); }
+#status.err { color: var(--err); }
+#status.ok { color: var(--ok); font-weight: 600; }

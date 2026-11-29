@@ -28,11 +28,15 @@ export default defineConfig({
         display: 'standalone',
         start_url: '/',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
+        // Lets the installed app take things from the Windows and Android share sheets
+        // (src/ui/share-target.ts). iPhone and iPad don't support this; they use a Shortcut.
+        share_target: { action: '/', method: 'GET', params: { title: 'share_title', text: 'share_text', url: 'share_url' } },
       },
       workbox: {
         importScripts: ['push-sw.js'],
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/outlook\//],
         globPatterns: ['**/*.{js,css,html,svg,wasm}'],
+        globIgnores: ['outlook/**'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
     }),

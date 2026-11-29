@@ -157,3 +157,39 @@ export async function startDesktop(store: Store, signedIn: () => boolean): Promi
   });
   startReminders(store, signedIn);
 }
+
+/** What the tray / menu bar menu shows (see set_tray_state in src-tauri/src/lib.rs). */
+export interface TrayState {
+  signedIn: boolean;
+  tasks: { id: string; title: string; inProgress: boolean }[];
+  more: number;
+  contextMode: 'auto' | 'home' | 'office';
+  context: 'home' | 'office';
+}
+
+export type TrayAction =
+  | { kind: 'task'; id: string }
+  | { kind: 'context'; mode: 'auto' | 'home' | 'office' }
+  | { kind: 'focus' | 'plan' | 'sync' | 'settings' };
+
+let lastTray = '';
+/** Rebuilds the tray menu when what it shows has changed. */
+export function setTrayState(state: TrayState): void {
+  const json = JSON.stringify(state);
+  if (json === lastTray) return;
+  lastTray = json;
+  void invoke('set_tray_state', { state }).catch((e) => console.warn('tray menu not updated', e));
+}
+
+/** Choices made in the tray menu that this window carries out. Returns a function that stops listening. */
+export function onTrayAction(fn: (a: TrayAction) => void): () => void {
+  let stop: (() => void) | null = null;
+  let gone = false;
+  void import('@tauri-apps/api/event').then(({ listen }) =>
+    listen<TrayAction>('tray-action', (e) => fn(e.payload)).then((un) => (gone ? un() : (stop = un))),
+  );
+  return () => {
+    gone = true;
+    stop?.();
+  };
+}
