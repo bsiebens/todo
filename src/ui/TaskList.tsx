@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { formatDue, toDateStr } from '../domain/dates';
 import { carriedOver, pickedToday } from '../domain/focus';
+import { writtenNotes } from '../domain/notes';
 import { isOpen, PRIORITY_LABELS, type Id, type Task } from '../domain/types';
 import { useActions } from './actions';
 import { DRAG_TYPE } from './Calendar';
@@ -109,6 +110,12 @@ function Row({ task, selected, onSelect, showProject, pickable, draggable }: { t
   if (task.checklist.length) {
     const done = task.checklist.filter((c) => c.done).length;
     meta.push(<span key="cl" className="meta" title={`Checklist: ${done} of ${task.checklist.length} done`}><Icon name="check" size={13} />{done}/{task.checklist.length}</span>);
+  }
+  const notes = writtenNotes(d.notesByTask.get(task.id));
+  if (notes.length) {
+    const last = notes[0]!.body.replace(/\s+/g, ' ');
+    const label = `${notes.length} ${notes.length === 1 ? 'note' : 'notes'}`;
+    meta.push(<span key="nt" className="meta" title={`${label}. Latest: ${last.length > 120 ? `${last.slice(0, 118)}…` : last}`} aria-label={label}><Icon name="note" size={13} />{notes.length}</span>);
   }
   if (task.estimateMin) meta.push(<span key="es" className="meta"><Icon name="clock" size={13} />{task.estimateMin} min</span>);
   for (const g of tags) meta.push(<span key={`t-${g.id}`} className="tagpill">#{g.name}</span>);

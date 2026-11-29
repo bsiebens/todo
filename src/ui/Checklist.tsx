@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { checklistProgress, newItem, type ChecklistItem } from '../domain/checklist';
 import { Icon } from './Icon';
 
@@ -30,7 +30,7 @@ export function Checklist({ items: saved, onChange: save }: Props) {
   // While dragging, the new order is only shown; it is saved once on drop.
   const [preview, setPreview] = useState<ChecklistItem[] | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
-  const refs = useRef(new Map<string, HTMLInputElement>());
+  const refs = useRef(new Map<string, HTMLTextAreaElement>());
   const addRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -139,7 +139,7 @@ export function Checklist({ items: saved, onChange: save }: Props) {
 
 function Row(p: {
   item: ChecklistItem;
-  inputRef: (el: HTMLInputElement | null) => void;
+  inputRef: (el: HTMLTextAreaElement | null) => void;
   dragging: boolean;
   onToggle: () => void;
   onText: (text: string) => void;
@@ -152,6 +152,19 @@ function Row(p: {
 }) {
   const [text, setText] = useState(p.item.text);
   useEffect(() => setText(p.item.text), [p.item.text]);
+  // Long items wrap onto more lines: the field grows to fit its text.
+  const field = useRef<HTMLTextAreaElement | null>(null);
+  useLayoutEffect(() => fit(field.current), [text]);
+  useEffect(() => {
+    const el = field.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let width = el.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth !== width) (width = el.clientWidth), fit(el);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   return (
     <div
       className={`cl-item ${p.item.done ? 'done' : ''} ${p.dragging ? 'dragging' : ''}`}
@@ -167,19 +180,21 @@ function Row(p: {
       }}
     >
       <input type="checkbox" checked={p.item.done} onChange={p.onToggle} aria-label={`${p.item.done ? 'Untick' : 'Tick'} ${p.item.text}`} />
-      <input
-        ref={p.inputRef}
+      <textarea
+        ref={(el) => ((field.current = el), p.inputRef(el))}
         className="cl-text"
         aria-label="Checklist item"
+        rows={1}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        // One item is one line of text; pasted line breaks become spaces.
+        onChange={(e) => setText(e.target.value.replace(/\s*\r?\n\s*/g, ' '))}
         onBlur={() => p.onText(text)}
         onKeyDown={(e) => {
           if (e.altKey && e.key === 'ArrowUp') return (e.preventDefault(), p.onMove(-1));
           if (e.altKey && e.key === 'ArrowDown') return (e.preventDefault(), p.onMove(1));
           if (e.key === 'Enter') return (e.preventDefault(), p.onNext());
           if (e.key === 'Backspace' && !text) return (e.preventDefault(), p.onRemove());
-          if (e.key === 'Escape') (e.target as HTMLInputElement).blur();
+          if (e.key === 'Escape') (e.target as HTMLTextAreaElement).blur();
         }}
       />
       <button type="button" className="iconbtn" aria-label={`Remove ${p.item.text}`} title="Remove" onClick={p.onRemove}>
@@ -187,4 +202,11 @@ function Row(p: {
       </button>
     </div>
   );
+}
+
+/** Sizes a one-row textarea to its content. */
+function fit(el: HTMLTextAreaElement | null) {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
 }
