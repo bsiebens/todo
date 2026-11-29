@@ -11,14 +11,16 @@
     <link rel="apple-touch-icon" href="/icon.svg" />
     <title>ToDo</title>
     <script>
-      // Apply the saved theme before first paint so there is no flash. Mirrors applyTheme() in src/ui/theme.ts.
+      // Apply the saved theme and look before first paint so there is no flash. Mirrors applyTheme() in src/ui/theme.ts.
       (function () {
         try {
           var p = localStorage.getItem('todo.theme');
           var dark = p === 'dark' || (p !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+          var terminal = localStorage.getItem('todo.look') === 'terminal';
           if (p === 'light' || p === 'dark') document.documentElement.setAttribute('data-theme', p);
+          if (terminal) document.documentElement.setAttribute('data-look', 'terminal');
           document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#15181e' : '#ffffff');
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', terminal ? (dark ? '#131617' : '#f8f7f3') : dark ? '#1e1e21' : '#ffffff');
         } catch (e) {}
       })();
     </script>
