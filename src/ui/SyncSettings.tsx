@@ -409,13 +409,14 @@ function ShareKeys({ keys, reload }: { keys: DeviceInfo[]; reload: () => void })
   const { busy, error, run } = useBusy();
   const server = serverUrl(sync.baseUrl);
   const copy = (text: string) => run(async () => (await navigator.clipboard.writeText(text), setCopied(true)));
+  const [help, setHelp] = useState(false);
 
   return (
     <div className="srow">
       <div className="srow-text">
         <div className="srow-title">Share to ToDo</div>
         <div className="srow-sub">
-          A share key lets a Shortcut (share sheet on iPhone, iPad and Mac) or the Outlook add-in add tasks to your Inbox. It can only add tasks, never read them. <a href="https://github.com/bsiebens/todo/blob/main/docs/share.md" target="_blank" rel="noreferrer">How to set it up</a>
+          A share key lets a Shortcut (share sheet on iPhone, iPad and Mac) or the Outlook add-in add tasks to your Inbox. It can only add tasks, never read them. <button type="button" className="linkbtn inline-link" onClick={() => setHelp(true)}>How to set it up</button>
         </div>
       </div>
       {made ? (
@@ -461,6 +462,69 @@ function ShareKeys({ keys, reload }: { keys: DeviceInfo[]; reload: () => void })
         </ul>
       )}
       {error && <p className="form-error srow-msg" role="alert">{error}</p>}
+      {help && <ShareHelp server={server} onClose={() => setHelp(false)} />}
+    </div>
+  );
+}
+
+/**
+ * Set-up steps for share keys, shown in the app itself so they work offline and in the
+ * desktop app (which does not open web links), with this server's address filled in.
+ */
+function ShareHelp({ server, onClose }: { server: string; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div className="modal-bg" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal wide sharehelp" role="dialog" aria-modal="true" aria-labelledby="sharehelp-title">
+        <div className="sharehelp-head">
+          <h2 id="sharehelp-title">Share to ToDo</h2>
+          <button type="button" className="iconbtn" aria-label="Close" onClick={onClose}>
+            <Icon name="close" size={18} />
+          </button>
+        </div>
+        <p>
+          Everything you share lands as a task in your Inbox. First make a share key under Share to ToDo and copy it, because it is shown only once. Make one key per
+          place, so you can revoke them one at a time.
+        </p>
+
+        <h3>Shortcut for iPhone, iPad and Mac</h3>
+        <p className="small muted">Gives you Add to ToDo in the share sheet and, on a Mac, in the Services menu. Make it once in the Shortcuts app; iCloud syncs it to your other Apple devices.</p>
+        <ol>
+          <li>Make a new shortcut called <b>Add to ToDo</b>.</li>
+          <li>In its details turn on <b>Show in Share Sheet</b>. On a Mac also turn on <b>Use as Quick Action</b> &gt; <b>Services Menu</b>.</li>
+          <li>Set the first action to receive <b>Text</b> and <b>URLs</b>, and <i>If there's no input</i> to <b>Ask For Text</b>.</li>
+          <li>
+            Add <b>Get Contents of URL</b> with URL <code>{server}/api/share</code>, method <b>POST</b>, header <code>Authorization</code> = <code>Bearer</code> followed by a
+            space and your share key, and a <b>JSON</b> body with <code>title</code> = <b>Shortcut Input</b> and <code>source</code> = <code>iPhone</code> (or <code>Mac</code>).
+          </li>
+          <li>Add <b>Show Notification</b> with the text <i>Added to ToDo</i>.</li>
+        </ol>
+
+        <h3>Outlook add-in</h3>
+        <p className="small muted">Adds an Add to ToDo button to an open email in Outlook on Windows, Mac and the web. Install it once per mailbox.</p>
+        <ol>
+          <li>Open <code>https://aka.ms/olksideload</code> in a browser signed in to the mailbox (or in Outlook: Get Add-ins &gt; My add-ins).</li>
+          <li>Under <b>Custom Addins</b> choose <b>Add a custom add-in</b> &gt; <b>Add from URL</b> and enter <code>{server}/outlook/manifest.xml</code></li>
+          <li>Open an email, press <b>Add to ToDo</b> and paste a share key the first time.</li>
+        </ol>
+        <p className="small muted">A work mailbox can have custom add-ins turned off by IT. The office computer must reach your ToDo server, as it already does for sync.</p>
+
+        <h3>Windows and Android</h3>
+        <p className="small muted">Install the web app from Edge or Chrome; it then shows up in the system share sheet as ToDo. No share key needed.</p>
+
+        <h3>Other tools</h3>
+        <p className="small muted">
+          Send <code>POST {server}/api/share</code> with <code>Authorization: Bearer &lt;key&gt;</code> and a JSON body such as{' '}
+          <code>{'{ "title": "Call Anna back", "notes": "About the lease", "url": "https://example.com" }'}</code>. Only <code>title</code> is required.
+        </p>
+        <div className="actions end">
+          <button type="button" className="btn primary" onClick={onClose}>Done</button>
+        </div>
+      </div>
     </div>
   );
 }

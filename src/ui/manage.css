@@ -1,0 +1,132 @@
+/* ==========================================================================
+   Projects > Manage and Tags > Manage (ManageLists.tsx).
+   A quiet list: inline rename, chips for context and weight, the rest in a row menu.
+   Colours come from the tokens, so it follows Calm/Terminal and light/dark.
+   ========================================================================== */
+.mpage .viewhead { margin-bottom: 4px; }
+.mpage-lead { margin: 0 2px 16px; font-size: 13px; color: var(--text-2); max-width: 70ch; }
+.card.mlist { padding: 0; overflow: visible; }
+.mempty { margin: 0; padding: 18px 16px; color: var(--text-3); font-size: 14px; }
+
+/* Add row: looks like the first, empty line of the list. */
+.madd { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; border-bottom: 1px solid var(--border); }
+.madd-icon { color: var(--accent); flex: none; }
+.madd .madd-name { flex: 1; min-width: 0; border-color: transparent; background: none; padding-left: 4px; height: 34px; min-height: 34px; box-shadow: none; }
+.madd .madd-name:hover { border-color: transparent; }
+.madd .madd-name:focus { border-color: transparent; box-shadow: none; }
+.madd .btn { flex: none; }
+.madd .btn:disabled { opacity: .45; }
+
+/* Rows. */
+.mrow {
+  --indent: 24px;
+  position: relative; display: flex; align-items: center; gap: 8px;
+  min-height: 48px; padding: 0 8px 0 14px;
+}
+.mrow::after {
+  content: ''; position: absolute; bottom: 0; right: 0; height: 1px; background: var(--border);
+  left: calc(14px + var(--depth, 0) * var(--indent) + 26px);
+}
+.mrow:last-child::after { display: none; }
+.mrow:hover, .mrow.menu-open { background: var(--hover); }
+.card.mlist > .mrow:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+.mrow.menu-open { z-index: 5; }
+
+/* One guide line per level, centred under the parent's icon. */
+.mrow-indent {
+  align-self: stretch; flex: none; margin-right: -8px;
+  width: calc(var(--depth) * var(--indent));
+  background: repeating-linear-gradient(to right, transparent 0 8.5px, var(--border-strong) 8.5px 9.5px, transparent 9.5px var(--indent));
+  opacity: .7;
+}
+.mrow-icon { flex: none; color: var(--text-3); }
+.mrow:not(.sub) > .mrow-icon { color: var(--accent); }
+
+/* The name is plain text until you click it. */
+.mrow .mrow-name {
+  flex: 1 1 auto; min-width: 60px; height: 32px; min-height: 32px; padding: 0 6px; margin-left: -2px;
+  border-color: transparent; background: transparent; box-shadow: none; font-weight: 500;
+  text-overflow: ellipsis;
+}
+.mrow:not(.sub) .mrow-name { font-weight: 600; }
+.mrow .mrow-name:hover { border-color: transparent; }
+.mrow .mrow-name:focus { background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+.mrow-chips { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex: none; }
+.mrow-count { flex: none; width: 26px; text-align: right; font-size: 13px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+/* Open and the menu button appear on hover (always on touch screens). */
+.mrow-tools { display: flex; align-items: center; flex: none; opacity: 0; transition: opacity .12s; }
+.mrow-tools .iconbtn { min-width: 32px; min-height: 32px; }
+.mrow:hover .mrow-tools, .mrow:focus-within .mrow-tools, .mrow.menu-open .mrow-tools { opacity: 1; }
+@media (hover: none) { .mrow-tools { opacity: 1; } }
+
+/* Chips. A native select sits invisibly on top so picking works everywhere. */
+.mchip {
+  position: relative; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px;
+  border-radius: 999px; border: 1px solid transparent; font-size: 12.5px; font-weight: 550; line-height: 1;
+  white-space: nowrap; background: var(--chip-est-bg); color: var(--chip-est); cursor: pointer;
+}
+.mchip > select {
+  position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; cursor: pointer;
+  padding: 0; border: none; background: none; font-size: 16px;
+}
+.mchip:focus-within { box-shadow: 0 0 0 3px var(--accent-soft); border-color: var(--accent); }
+.mchip-chev { opacity: .55; margin-right: -2px; }
+.mchip:hover { filter: brightness(.97); }
+
+.ctxchip.set { background: var(--soon-soft); color: var(--warn); }
+.ctxchip.inherited { background: none; border: 1px dashed var(--border-strong); color: var(--text-2); font-weight: 500; }
+.ctxchip.unset { background: none; color: var(--text-3); font-weight: 500; opacity: 0; }
+.mrow:hover .ctxchip.unset, .ctxchip.unset:focus-within { opacity: 1; }
+@media (hover: none) { .ctxchip.unset { opacity: 1; } }
+.mchip.weight { font-variant-numeric: tabular-nums; }
+.mchip.weight.unset { background: none; color: var(--text-3); font-weight: 500; opacity: 0; }
+.mrow:hover .mchip.weight.unset, .mchip.weight.unset:focus-visible { opacity: 1; }
+@media (hover: none) { .mchip.weight.unset { opacity: 1; } }
+.madd-parent { background: none; border-color: var(--border); color: var(--text-2); font-weight: 500; max-width: 40%; }
+.madd-parent .mchip-text { overflow: hidden; text-overflow: ellipsis; }
+
+/* Row menu. */
+.mmenu {
+  position: absolute; right: 8px; top: calc(100% - 4px); z-index: 45; width: 280px; max-width: calc(100vw - 24px);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg);
+  padding: 6px; animation: pop .14s ease-out; transform-origin: top right; cursor: default;
+}
+.mmenu.up { top: auto; bottom: calc(100% - 4px); transform-origin: bottom right; }
+.mmenu-head { padding: 6px 10px 6px; font-size: 12px; font-weight: 600; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mmenu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: none; background: none;
+  padding: 7px 10px; border-radius: var(--radius-sm); font-size: 14px;
+}
+.mmenu-item .icon { color: var(--text-3); }
+.mmenu-item:hover, .mmenu-item:focus-visible { background: var(--hover); outline: none; }
+.mmenu-item.danger, .mmenu-item.danger .icon { color: var(--danger); }
+.mmenu-item.danger:hover { background: var(--danger-soft); }
+.mmenu-sep { height: 1px; background: var(--border); margin: 6px 4px; }
+.mmenu-field { display: flex; flex-direction: column; gap: 5px; padding: 6px 10px 8px; }
+.mmenu-field > span { font-size: 12px; font-weight: 600; color: var(--text-2); }
+.mmenu-field select, .mmenu-field input { width: 100%; height: 34px; min-height: 34px; }
+.mmenu-field small { font-size: 11.5px; color: var(--text-3); line-height: 1.4; }
+
+@media (max-width: 719px) {
+  .mrow { --indent: 18px; min-height: 52px; padding-left: 12px; gap: 6px; }
+  .mrow::after { left: calc(12px + var(--depth, 0) * var(--indent) + 24px); }
+  .mrow .mrow-name { font-size: 16px; }
+  .mrow-count { display: none; }
+  .mchip-chev { display: none; }
+  .madd .madd-name { font-size: 16px; }
+}
+
+/* Terminal: square, flat, dense. */
+:root[data-look='terminal'] {
+  & .mchip, & .mmenu, & .mmenu-item, & .mrow .mrow-name { border-radius: 2px; }
+  & .card.mlist > .mrow:last-child { border-radius: 0; }
+  & .mrow { min-height: 40px; }
+  & .mrow:not(.sub) > .mrow-icon { color: var(--accent); }
+  & .mrow:not(.sub) .mrow-name { font-weight: 700; }
+  & .mchip { font-weight: 500; height: 24px; text-transform: uppercase; letter-spacing: .04em; font-size: 11px; }
+  & .ctxchip.set { background: none; border: 1px solid currentColor; color: var(--accent-text); }
+  & .mchip.weight:not(.unset) { background: none; border: 1px solid var(--border-strong); color: var(--text); }
+  & .mmenu-head { text-transform: uppercase; letter-spacing: .1em; font-size: 11px; }
+}
