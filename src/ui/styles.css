@@ -364,6 +364,10 @@ section:first-of-type > .sechead { margin-top: 6px; }
 .row .sub { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-top: 3px; font-size: 12.5px; color: var(--text-2); max-height: 38px; overflow: hidden; }
 .meta { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .meta .icon { color: var(--text-3); }
+/* A little colour per kind in the line under the title, matching the quick add chips. */
+.meta.k-date, .meta.k-date .icon { color: var(--chip-date); }
+.meta.k-project, .meta.k-project .icon { color: var(--chip-project); }
+.meta.k-repeat .icon { color: var(--chip-repeat); }
 .meta.overdue, .meta.overdue .icon { color: var(--danger); font-weight: 600; }
 .meta.today, .meta.today .icon { color: var(--accent-text); font-weight: 600; }
 .meta.warn, .meta.warn .icon { color: var(--warn); }
@@ -377,15 +381,19 @@ section:first-of-type > .sechead { margin-top: 6px; }
 .prio.p4 { color: #fff; background: #dc2626; } /* fixed red: white text stays readable in both themes */
 .prio.p4 .icon { fill: currentColor; }
 /* Coloured left edge for Medium and up, so important rows stand out while scanning. */
-.row.pr2 { box-shadow: inset 4px 0 0 var(--p2); }
-.row.pr3 { box-shadow: inset 4px 0 0 var(--p3); }
+/* Medium and high stand out too: their colour edge plus a light tint of it. */
+.row.pr2 { box-shadow: inset 4px 0 0 var(--p2); background: color-mix(in srgb, var(--p2) 4%, var(--surface)); }
+.row.pr2:hover { background: color-mix(in srgb, var(--p2) 8%, var(--surface)); }
+.row.pr3 { box-shadow: inset 4px 0 0 var(--p3); background: color-mix(in srgb, var(--p3) 6%, var(--surface)); }
+.row.pr3:hover { background: color-mix(in srgb, var(--p3) 10%, var(--surface)); }
+.row.pr3 .title { font-weight: 600; }
 .row.pr4 { box-shadow: inset 4px 0 0 var(--p4); background: color-mix(in srgb, var(--p4) 5%, var(--surface)); }
 .row.pr4:hover { background: color-mix(in srgb, var(--p4) 9%, var(--surface)); }
 .row.pr4 .title { font-weight: 650; }
 .row.selected.pr2 { background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--p2); }
 .row.selected.pr3 { background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--p3); }
 .row.selected.pr4 { background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--p4); }
-.tagpill { font-size: 11.5px; font-weight: 500; color: var(--text-2); background: var(--hover); padding: 1px 7px; border-radius: 999px; }
+.tagpill { font-size: 11.5px; font-weight: 500; color: var(--chip-tag); background: var(--chip-tag-bg); padding: 1px 7px; border-radius: 999px; }
 
 .check {
   width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border-strong); background: none; flex: none; padding: 0;

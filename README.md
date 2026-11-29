@@ -18,7 +18,7 @@ Design: see the "ToDo App: Technical & UI Design" doc. This repository holds pha
 - Checklists: real checklist items on each task (tick, edit, reorder with drag or Alt+↑/↓, paste several lines); old `- [ ]` lines in descriptions are moved over automatically
 - Views: Focus, Upcoming, Inbox, project, tag, Logbook, Search with filters (`#tag project:Work due<7d !high status:done`)
 - Focus is today's list: what you starred for today plus anything in progress. It starts empty each morning. **All open** lists every open task, suggests the most urgent ones and yesterday's leftovers first, and one click on the star puts a task in Focus
-- Two looks, picked per device in Settings > Appearance: **Calm** (default, soft and roomy, system font) and **Terminal** (monospace, dense, square edges, amber accent), each in light and dark
+- Two looks, picked per device in Settings > Appearance: **Calm** (default, soft and roomy, system font) and **Terminal** (monospace, dense, square edges, green accent), each in light and dark
 - Upcoming has a month or week calendar: each day shows its tasks (dots on a phone), the later dates of scheduled repeats are shown dashed, click a day to list only that day, and drag a task onto a day to move its due date
 - Saved filters: save any search under a name; it shows in the sidebar and syncs to your other devices
 - Keyboard: `j`/`k` move, `x` done, `s` start/pause, `e` edit title, `n` note, `/` search, `Ctrl/Cmd+K` quick add, `Ctrl/Cmd+P` command palette (go anywhere, act on the selected task, add or find a task), `Esc` close
