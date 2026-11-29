@@ -101,6 +101,9 @@ export const ENTITIES = {
       series_id: t(),
       focus: i(false, 0, 1),
       focus_date: t(),
+      context: e(['home', 'office', 'any'], true),
+      /** JSON list of { id, text, done }. */
+      checklist: t(false),
       sort_key: t(false),
       created_at: t(false),
       updated_at: t(false),
@@ -108,7 +111,7 @@ export const ENTITIES = {
       completed_at: t(),
       deleted_at: t(),
     },
-    defaults: { title: '', description: '', status: 'todo', priority: 0, focus: 0, sort_key: 'a0', created_at: '1970-01-01T00:00:00.000Z', updated_at: '1970-01-01T00:00:00.000Z' },
+    defaults: { title: '', description: '', checklist: '[]', status: 'todo', priority: 0, focus: 0, sort_key: 'a0', created_at: '1970-01-01T00:00:00.000Z', updated_at: '1970-01-01T00:00:00.000Z' },
   },
   note: {
     kind: 'row',

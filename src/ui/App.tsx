@@ -438,7 +438,6 @@ export function App() {
             <div className="grabber" aria-hidden="true" />
             <div className="sheet-title">New task</div>
             <QuickAdd autoFocus defaultProjectId={defaultProject} onCreated={() => setSheet(false)} />
-            <p className="small muted">Try: tomorrow 17:00 · !high · #tag · @Work/Admin · every month · ~15m</p>
           </div>
         </div>
       )}

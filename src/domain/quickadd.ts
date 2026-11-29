@@ -1,7 +1,7 @@
-import type { Priority, RecurrenceMode } from './types';
+import type { Context, Priority, RecurrenceMode } from './types';
 import { addDays, parseDateStr, pad, toDateStr } from './dates';
 
-export type ChipKind = 'date' | 'time' | 'priority' | 'tag' | 'project' | 'repeat' | 'estimate';
+export type ChipKind = 'date' | 'time' | 'priority' | 'tag' | 'project' | 'repeat' | 'estimate' | 'context' | 'focus';
 
 export interface QuickAddResult {
   title: string;
@@ -13,6 +13,10 @@ export interface QuickAddResult {
   rule: string | null;
   mode: RecurrenceMode;
   estimateMin: number | null;
+  /** ^home, ^office or ^any: where this task belongs, over its project's setting. */
+  context: Context | null;
+  /** ^today (or ^focus): put it in today's Focus. */
+  focus: boolean;
   chips: { kind: ChipKind; label: string }[];
 }
 
@@ -30,6 +34,16 @@ const PRIORITIES: Record<string, Priority> = {
 };
 const UNITS: Record<string, 'd' | 'w' | 'm' | 'y'> = {
   day: 'd', days: 'd', week: 'w', weeks: 'w', month: 'm', months: 'm', year: 'y', years: 'y',
+};
+/** The ^ words. */
+export const CARET_WORDS: Record<string, { context?: Context; focus?: true; label: string }> = {
+  home: { context: 'home', label: 'Home' },
+  office: { context: 'office', label: 'Office' },
+  work: { context: 'office', label: 'Office' },
+  any: { context: 'any', label: 'Anywhere' },
+  anywhere: { context: 'any', label: 'Anywhere' },
+  today: { focus: true, label: 'Focus today' },
+  focus: { focus: true, label: 'Focus today' },
 };
 const FREQ = { d: 'DAILY', w: 'WEEKLY', m: 'MONTHLY', y: 'YEARLY' } as const;
 
@@ -82,7 +96,7 @@ export function parseQuickAdd(input: string, today: string): QuickAddResult {
   const used = new Array(words.length).fill(false);
   const r: QuickAddResult = {
     title: '', priority: null, tags: [], projectPath: null, dueDate: null, dueTime: null,
-    rule: null, mode: 'schedule', estimateMin: null, chips: [],
+    rule: null, mode: 'schedule', estimateMin: null, context: null, focus: false, chips: [],
   };
   const take = (i: number, n = 1) => { for (let k = i; k < i + n; k++) used[k] = true; };
 
@@ -94,6 +108,14 @@ export function parseQuickAdd(input: string, today: string): QuickAddResult {
     if (w in PRIORITIES) { r.priority = PRIORITIES[w]!; take(i); continue; }
     if (/^#[^#\s]+$/.test(words[i]!)) { r.tags.push(words[i]!.slice(1)); take(i); continue; }
     if (/^@[^@\s]+$/.test(words[i]!)) { r.projectPath = words[i]!.slice(1).replace(/_/g, ' '); take(i); continue; }
+
+    if (/^\^[a-z]+$/.test(w) && w.slice(1) in CARET_WORDS) {
+      const c = CARET_WORDS[w.slice(1)]!;
+      if (c.context) r.context = c.context;
+      if (c.focus) r.focus = true;
+      take(i);
+      continue;
+    }
 
     let m = /^~(\d+)(m|min|h)$/.exec(w);
     if (m) { r.estimateMin = m[2] === 'h' ? +m[1]! * 60 : +m[1]!; take(i); continue; }
@@ -174,6 +196,8 @@ export function parseQuickAdd(input: string, today: string): QuickAddResult {
   if (r.projectPath) chips.push({ kind: 'project', label: r.projectPath });
   chips.push(...r.chips);
   if (r.estimateMin !== null) chips.push({ kind: 'estimate', label: `${r.estimateMin} min` });
+  if (r.context) chips.push({ kind: 'context', label: r.context === 'any' ? 'Anywhere' : r.context === 'home' ? 'Home' : 'Office' });
+  if (r.focus) chips.push({ kind: 'focus', label: 'Focus today' });
   r.chips = chips;
   return r;
 }

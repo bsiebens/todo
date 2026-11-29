@@ -191,7 +191,7 @@ export function search(q: string, s: Snapshot, d: Derived): Task[] {
   return s.tasks.filter((t) => {
     if (status === 'open' && !isOpen(t)) return false;
     if (status !== 'open' && status !== 'all' && t.status !== status) return false;
-    const hay = `${t.title} ${t.description}`.toLowerCase();
+    const hay = `${t.title} ${t.description} ${t.checklist.map((c) => c.text).join(' ')}`.toLowerCase();
     if (!text.every((w) => hay.includes(w))) return false;
     return filters.every((f) => f(t));
   });

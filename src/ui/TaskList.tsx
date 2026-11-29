@@ -106,6 +106,10 @@ function Row({ task, selected, onSelect, showProject, pickable, draggable }: { t
   if (showProject && task.projectId) meta.push(<span key="pj" className="meta"><Icon name="folder" size={13} />{d.tree.path(task.projectId)}</span>);
   if (downstream) meta.push(<span key="ds" className="meta"><Icon name="link" size={13} />Blocks {downstream}</span>);
   if (task.seriesId) meta.push(<span key="rp" className="meta"><Icon name="repeat" size={13} />Repeats</span>);
+  if (task.checklist.length) {
+    const done = task.checklist.filter((c) => c.done).length;
+    meta.push(<span key="cl" className="meta" title={`Checklist: ${done} of ${task.checklist.length} done`}><Icon name="check" size={13} />{done}/{task.checklist.length}</span>);
+  }
   if (task.estimateMin) meta.push(<span key="es" className="meta"><Icon name="clock" size={13} />{task.estimateMin} min</span>);
   for (const g of tags) meta.push(<span key={`t-${g.id}`} className="tagpill">#{g.name}</span>);
 

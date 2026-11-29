@@ -44,3 +44,12 @@ describe('parseQuickAdd', () => {
     expect(parseQuickAdd('Read 3 chapters ~30m', today)).toMatchObject({ title: 'Read 3 chapters', estimateMin: 30 });
   });
 });
+
+describe('parseQuickAdd ^words', () => {
+  it('reads ^office, ^home, ^any and ^today, and leaves unknown ^words in the title', () => {
+    expect(parseQuickAdd('Print slides ^office', today)).toMatchObject({ title: 'Print slides', context: 'office', focus: false });
+    expect(parseQuickAdd('Fix tap ^Home ^today', today)).toMatchObject({ title: 'Fix tap', context: 'home', focus: true });
+    expect(parseQuickAdd('Read ^any', today).chips.map((c) => c.kind)).toEqual(['context']);
+    expect(parseQuickAdd('2^10 is ^big', today)).toMatchObject({ title: '2^10 is ^big', context: null, focus: false });
+  });
+});
