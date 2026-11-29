@@ -76,7 +76,7 @@
 :root[data-look='terminal'] {
   /* Everything with a hard-coded pill or circle becomes square. */
   & :is(.badge, .chip, .prio, .urg, .tagpill, .ctx, .ctx-auto, .pick, .status-pill, .daychip, .segmented, .segmented button,
-    .check, .cal-num, .cal-chip, .seg, .seg button, .toast, .linkbtn, .quickadd input, .searchbox input, .code, code, kbd, .fab, .syncdot) {
+    .check, .cal-num, .cal-chip, .seg, .seg button, .toast, .linkbtn, .quickadd input, .searchbox input, .code, code, kbd, .fab, .syncdot, .an-band) {
     border-radius: 2px;
   }
   & .sheet, & .modal { border-radius: 3px; }
