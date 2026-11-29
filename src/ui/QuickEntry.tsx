@@ -127,7 +127,7 @@ export function QuickEntry() {
           ref={input}
           autoFocus
           aria-label="New task"
-          placeholder="New task: Call accountant fri 14:00 !high #finance"
+          placeholder="New task: Call accountant fri 14:00 !high #finance ^office"
           value={text}
           disabled={busy}
           onChange={(e) => (setText(e.target.value), setError(null))}

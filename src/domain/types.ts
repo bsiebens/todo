@@ -1,3 +1,5 @@
+import type { ChecklistItem } from './checklist';
+
 export type Id = string;
 
 export type Status = 'todo' | 'in_progress' | 'done' | 'cancelled';
@@ -19,6 +21,9 @@ export interface Task {
   /** Starred for Focus. Only counts on the day in focusDate (Focus starts empty each morning). */
   focus: boolean;
   focusDate: string | null; // YYYY-MM-DD the task was put in Focus
+  /** Home or Office for this task alone; null = follow the project. */
+  context: Context | null;
+  checklist: ChecklistItem[];
   sortKey: string;
   createdAt: string;
   updatedAt: string;

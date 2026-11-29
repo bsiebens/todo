@@ -13,7 +13,9 @@ Design: see the "ToDo App: Technical & UI Design" doc. This repository holds pha
 - Tags with their own urgency weight
 - Blocking dependencies with loop prevention. A blocked task can only be started or completed with an override reason, which is logged as a note
 - Urgency score from 14 weighted factors, with a per-task breakdown and an Urgency tuning screen: presets, every factor explained, and a live preview of how your top 15 would move before you save
-- Quick add: `Call accountant fri 14:00 !high #finance @Work/Admin every month ~15m`
+- Quick add: `Call accountant fri 14:00 !high #finance @Work/Admin ^office ^today every month ~15m`, with suggestions for #tags, @projects and ^words while you type, a details line, and ideas (details, checklist, project, tags) from similar earlier tasks
+- `^office` / `^home` / `^any` set where a task belongs (over its project's setting); `^today` puts it in today's Focus
+- Checklists: real checklist items on each task (tick, edit, reorder with drag or Alt+↑/↓, paste several lines); old `- [ ]` lines in descriptions are moved over automatically
 - Views: Focus, Upcoming, Inbox, project, tag, Logbook, Search with filters (`#tag project:Work due<7d !high status:done`)
 - Focus is today's list: what you starred for today plus anything in progress. It starts empty each morning. **All open** lists every open task, suggests the most urgent ones and yesterday's leftovers first, and one click on the star puts a task in Focus
 - Two looks, picked per device in Settings > Appearance: **Calm** (default, soft and roomy, system font) and **Terminal** (monospace, dense, square edges, amber accent), each in light and dark

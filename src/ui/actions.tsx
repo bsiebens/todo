@@ -1,12 +1,12 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import type { Id, Status, Task } from '../domain/types';
-import { quickAddTask } from '../db/quick-add';
+import { quickAddTask, type QuickAddExtras } from '../db/quick-add';
 import { StoreError } from '../db/store';
 import { useStore } from './state';
 
 interface Actions {
   changeStatus: (id: Id, to: Status) => Promise<void>;
-  quickAdd: (text: string, defaults?: { projectId?: Id | null }) => Promise<Id | null>;
+  quickAdd: (text: string, defaults?: { projectId?: Id | null }, extras?: QuickAddExtras) => Promise<Id | null>;
   notify: (msg: string) => void;
 }
 
@@ -39,7 +39,7 @@ export function ActionsProvider({ children }: { children: ReactNode }) {
     [store, notify],
   );
 
-  const quickAdd = useCallback((text: string, defaults?: { projectId?: Id | null }) => quickAddTask(store, text, defaults), [store]);
+  const quickAdd = useCallback((text: string, defaults?: { projectId?: Id | null }, extras?: QuickAddExtras) => quickAddTask(store, text, defaults, extras), [store]);
 
   const confirmOverride = async () => {
     if (!override || !reason.trim()) return;

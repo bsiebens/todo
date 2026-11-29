@@ -131,7 +131,8 @@ export function computeUrgency(input: UrgencyInput): Urgency {
   if (pickedToday(task, toDateStr(now))) add('Focus', 'picked for today', w.focus);
   if (task.startAfter && new Date(task.startAfter) > now) add('Not yet startable', `after ${task.startAfter.slice(0, 10)}`, w.notStartable);
 
-  const ctx = tree.effectiveContext(task.projectId);
+  // A task's own Home/Office (^home, ^office) wins over its project's.
+  const ctx = task.context ?? tree.effectiveContext(task.projectId);
   if (ctx !== 'any' && input.context !== 'any') {
     add('Context', ctx === input.context ? `${ctx}, matches` : `${ctx}, you are at ${input.context}`, ctx === input.context ? w.context : -w.context);
   }
