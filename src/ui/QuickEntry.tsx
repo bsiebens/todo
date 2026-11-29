@@ -127,7 +127,7 @@ export function QuickEntry() {
           ref={input}
           autoFocus
           aria-label="New task"
-          placeholder="New task: Call accountant fri 14:00 !high #finance"
+          placeholder="New task: Call accountant fri 14:00 !high #finance ^office"
           value={text}
           disabled={busy}
           onChange={(e) => (setText(e.target.value), setError(null))}
@@ -145,7 +145,7 @@ export function QuickEntry() {
             {parsed?.chips
               .filter((c) => c.kind !== 'project')
               .map((c, i) => (
-                <span className="chip" key={i}>{c.kind === 'date' ? formatDue(c.label, null, today) : c.label}</span>
+                <span className={`chip k-${c.kind}`} key={i}>{c.kind === 'date' ? formatDue(c.label, null, today) : c.label}</span>
               ))}
           </span>
         )}

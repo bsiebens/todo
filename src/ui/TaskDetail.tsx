@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatTimestamp, toDateStr } from '../domain/dates';
-import { isOpen, PRIORITY_LABELS, type Id, type Priority, type Task } from '../domain/types';
+import { isOpen, PRIORITY_LABELS, type Context, type Id, type Priority, type Task } from '../domain/types';
+import { checklistProgress } from '../domain/checklist';
 import { pickedToday } from '../domain/focus';
 import { STATUS_LABELS } from '../domain/status';
 import { StoreError } from '../db/store';
 import { useActions } from './actions';
 import { Icon } from './Icon';
+import { Checklist } from './Checklist';
 import { ProjectPicker } from './ProjectPicker';
 import { RepeatField } from './RepeatEditor';
 import { useDerived, useSnapshot, useStore } from './state';
@@ -141,6 +143,14 @@ export function TaskDetail({ taskId, onSelect, onClose, noteInputRef, titleInput
         <label htmlFor="f-proj">Project</label>
         <ProjectPicker id="f-proj" value={task.projectId} onChange={(projectId) => update({ projectId })} />
 
+        <label htmlFor="f-ctx">Where</label>
+        <select id="f-ctx" value={task.context ?? ''} onChange={(e) => update({ context: (e.target.value || null) as Context | null })}>
+          <option value="">Like the project ({labelOf(d.tree.effectiveContext(task.projectId))})</option>
+          <option value="office">Office</option>
+          <option value="home">Home</option>
+          <option value="any">Anywhere</option>
+        </select>
+
         <label htmlFor="f-tags">Tags</label>
         <input
           id="f-tags"
@@ -213,8 +223,16 @@ export function TaskDetail({ taskId, onSelect, onClose, noteInputRef, titleInput
       )}
 
       <div className="card section">
+        <h3>
+          Checklist
+          {task.checklist.length > 0 && <span className="cl-progress">{checklistProgress(task.checklist).done}/{task.checklist.length}</span>}
+        </h3>
+        <Checklist items={task.checklist} onChange={(checklist) => update({ checklist })} />
+      </div>
+
+      <div className="card section">
         <h3>Description</h3>
-        <textarea className="desc" aria-label="Description" placeholder="Details, links, checklists (- [ ] item)" value={desc} onChange={(e) => setDesc(e.target.value)} onBlur={() => desc !== task.description && update({ description: desc })} />
+        <textarea className="desc" aria-label="Description" placeholder="Details, links" value={desc} onChange={(e) => setDesc(e.target.value)} onBlur={() => desc !== task.description && update({ description: desc })} />
       </div>
 
       <div className="card section">
@@ -251,6 +269,8 @@ export function TaskDetail({ taskId, onSelect, onClose, noteInputRef, titleInput
     </div>
   );
 }
+
+const labelOf = (c: Context) => (c === 'office' ? 'Office' : c === 'home' ? 'Home' : 'Anywhere');
 
 /** Search-to-add an open task. */
 function TaskPicker({ exclude, placeholder, onPick }: { exclude: Set<Id>; placeholder: string; onPick: (id: Id) => void }) {

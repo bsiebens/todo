@@ -1,7 +1,18 @@
 import { ENTITIES, type EntityName } from '../sync/protocol';
 
-/** Fields added after migration 2, by the migration that adds them. Migration 2 must not mention them. */
-const LATER_FIELDS: Record<string, string[]> = { task: ['focus_date'] };
+/**
+ * Fields added after migration 2, with the number of the migration that adds them
+ * (counted from 1). A migration's triggers only mention the fields that exist by then.
+ */
+const LATER_FIELDS: Record<string, Record<string, number>> = { task: { focus_date: 3, context: 4, checklist: 4 } };
+
+/** The synced columns of a row entity as they are after migration `version`. */
+function fieldsAt(name: EntityName, version: number): string[] {
+  const later = LATER_FIELDS[name] ?? {};
+  const ent = ENTITIES[name];
+  if (ent.kind !== 'row') return [];
+  return Object.keys(ent.fields).filter((c) => (later[c] ?? 0) <= version);
+}
 
 const QUIET = 'WHEN (SELECT applying FROM sync_flag) = 0';
 const INS = 'INSERT INTO sync_outbox (entity, entity_id, field, value)';
@@ -23,7 +34,21 @@ export function focusDateMigration(): string[] {
     'ALTER TABLE task ADD COLUMN focus_date TEXT',
     'DROP TRIGGER IF EXISTS sync_task_ins',
     'DROP TRIGGER IF EXISTS sync_task_upd',
-    ...rowTriggers('task', Object.keys(ENTITIES.task.fields)),
+    ...rowTriggers('task', fieldsAt('task', 3)),
+  ];
+}
+
+/**
+ * Migration 4: a task's own Home/Office context and real checklists. Checklist lines
+ * in descriptions are moved over by the Store when it opens (see Store.moveChecklists).
+ */
+export function checklistMigration(): string[] {
+  return [
+    "ALTER TABLE task ADD COLUMN context TEXT CHECK (context IN ('home','office','any'))",
+    "ALTER TABLE task ADD COLUMN checklist TEXT NOT NULL DEFAULT '[]'",
+    'DROP TRIGGER IF EXISTS sync_task_ins',
+    'DROP TRIGGER IF EXISTS sync_task_upd',
+    ...rowTriggers('task', fieldsAt('task', 4)),
   ];
 }
 
@@ -52,8 +77,7 @@ export function syncMigration(): string[] {
 
   for (const [name, ent] of Object.entries(ENTITIES) as [EntityName, (typeof ENTITIES)[EntityName]][]) {
     if (ent.kind === 'row') {
-      const later = LATER_FIELDS[name] ?? [];
-      const cols = Object.keys(ent.fields).filter((c) => !later.includes(c));
+      const cols = fieldsAt(name, 2);
       out.push(...rowTriggers(name, cols));
       // Existing data from before sync is queued once, so the first sign-in uploads it.
       out.push(`${ins} ${cols.map((c) => `SELECT '${name}', id, '${c}', json_quote(${c}) FROM ${ent.table}`).join(' UNION ALL ')}`);

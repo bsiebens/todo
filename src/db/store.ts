@@ -1,3 +1,4 @@
+import { extractChecklist, newItem, parseChecklist, serializeChecklist, type ChecklistItem } from '../domain/checklist';
 import { DependencyGraph } from '../domain/dependencies';
 import { addDays, diffDays, toDateStr } from '../domain/dates';
 import { uuidv7 } from '../domain/ids';
@@ -60,7 +61,7 @@ export class StoreError extends Error {
   }
 }
 
-export type TaskPatch = Partial<Pick<Task, 'title' | 'description' | 'priority' | 'dueDate' | 'dueTime' | 'startAfter' | 'estimateMin' | 'projectId' | 'sortKey'>>;
+export type TaskPatch = Partial<Pick<Task, 'title' | 'description' | 'priority' | 'dueDate' | 'dueTime' | 'startAfter' | 'estimateMin' | 'projectId' | 'sortKey' | 'context' | 'checklist'>>;
 
 const camel = (s: string) => s.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
 const snake = (s: string) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
@@ -92,6 +93,7 @@ export class Store {
     const get = (k: string) => state.find((r) => r.key === k)?.value as string | undefined;
     const s = new Store(db, new Hlc(get('node')!, get('hlc')));
     await s.write([]); // stamps changes queued by a migration
+    await s.moveChecklists();
     return s;
   }
 
@@ -124,7 +126,7 @@ export class Store {
     const settingsObj: Record<string, unknown> = {};
     for (const r of settings) settingsObj[r.key as string] = JSON.parse(r.value as string);
     this.snapshot = {
-      tasks: tasks.map((r) => fromRow<Task>(r, ['focus'])),
+      tasks: tasks.map((r) => ({ ...fromRow<Task>(r, ['focus']), context: (r.context as Task['context']) ?? null, checklist: parseChecklist(r.checklist) })),
       notes: notes.map((r) => fromRow<Note>(r)),
       projects: projects.map((r) => fromRow<Project>(r)),
       tags: tags.map((r) => fromRow<Tag>(r)),
@@ -224,6 +226,8 @@ export class Store {
     // Latest winning value per field, grouped by record.
     const groups = new Map<string, { entity: Op['entity']; id: string; fields: Map<string, Op> }>();
     for (const op of ops) {
+      // A newer app version may sync things this one doesn't know yet.
+      if (!(op.entity in ENTITIES)) continue;
       const k = `${op.entity}|${op.id}|${op.field}`;
       const cur = known.get(k);
       if (cur !== undefined && cur >= op.hlc) continue;
@@ -289,7 +293,25 @@ export class Store {
     st.push({ sql: "INSERT INTO sync_state (key, value) VALUES ('hlc', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", params: [this.clock.last] });
     await this.db.batch(st);
     await this.reload();
+    // An older app version may still write checklists as "- [ ]" lines.
+    if (groups.size && [...groups.values()].some((g) => g.entity === 'task' && g.fields.has('description'))) await this.moveChecklists();
     return changed;
+  }
+
+  /**
+   * Moves "- [ ] item" lines out of task descriptions into the task's checklist.
+   * Runs when the app opens (old data) and after changes from older app versions.
+   */
+  async moveChecklists(): Promise<number> {
+    const st: Statement[] = [];
+    const now = nowIso();
+    for (const t of this.snapshot.tasks) {
+      const { description, items } = extractChecklist(t.description);
+      if (!items.length) continue;
+      st.push({ sql: 'UPDATE task SET description = ?, checklist = ?, updated_at = ? WHERE id = ?', params: [description, serializeChecklist([...t.checklist, ...items]), now, t.id] });
+    }
+    if (st.length) await this.write(st);
+    return st.length;
   }
 
   private systemNote(taskId: Id, body: string, at = nowIso()): Statement {
@@ -327,9 +349,15 @@ export class Store {
     description?: string;
     tagNames?: string[];
     recurrence?: { rule: string; mode: RecurrenceMode } | null;
+    context?: Context | null;
+    checklist?: (string | ChecklistItem)[];
+    /** Put it in today's Focus. */
+    focus?: boolean;
   }): Promise<Id> {
     const id = uuidv7();
     const now = nowIso();
+    const moved = extractChecklist(input.description ?? '');
+    const checklist = [...(input.checklist ?? []).map((c) => (typeof c === 'string' ? newItem(c) : newItem(c.text, c.done))), ...moved.items].filter((c) => c.text);
     const st: Statement[] = [];
     let seriesId: Id | null = null;
     if (input.recurrence) {
@@ -339,7 +367,11 @@ export class Store {
     const row = {
       id,
       title: input.title.trim() || 'Untitled',
-      description: input.description ?? '',
+      description: moved.description,
+      checklist: serializeChecklist(checklist),
+      context: input.context ?? null,
+      focus: input.focus ? 1 : 0,
+      focus_date: input.focus ? toDateStr(new Date()) : null,
       priority: input.priority ?? 0,
       due_date: input.dueDate ?? (input.recurrence ? safeFirstDue(input.recurrence.rule) : null),
       due_time: input.dueTime ?? null,
@@ -374,7 +406,19 @@ export class Store {
 
   async updateTask(id: Id, patch: TaskPatch): Promise<void> {
     const t = this.task(id);
-    const entries = Object.entries(patch).filter(([k, v]) => (t as unknown as Record<string, unknown>)[k] !== v);
+    patch = { ...patch };
+    if (patch.description !== undefined) {
+      // Typing "- [ ] item" in the description still works: the line becomes a checklist item.
+      const moved = extractChecklist(patch.description);
+      if (moved.items.length) {
+        patch.description = moved.description;
+        patch.checklist = [...(patch.checklist ?? t.checklist), ...moved.items];
+      }
+    }
+    const value = (k: string, v: unknown) => (k === 'checklist' ? serializeChecklist(v as ChecklistItem[]) : v);
+    const entries = Object.entries(patch)
+      .map(([k, v]) => [k, value(k, v)] as const)
+      .filter(([k, v]) => value(k, (t as unknown as Record<string, unknown>)[k]) !== v);
     if (!entries.length) return;
     const st: Statement[] = [];
     const sets = entries.map(([k]) => `${snake(k)} = ?`);
@@ -666,10 +710,13 @@ export class Store {
         seriesId = uuidv7(base + i);
         st.push({ sql: 'INSERT INTO recurrence_series (id, rrule, mode, updated_at) VALUES (?,?,?,?)', params: [seriesId, it.recurrence.rule, it.recurrence.mode, now] });
       }
+      const moved = extractChecklist(it.description);
       const row = {
         id,
         title: it.title.trim().slice(0, 500) || 'Untitled',
-        description: it.description,
+        description: moved.description,
+        checklist: serializeChecklist([...(it.checklist ?? []).map((c) => newItem(c.text, c.done)), ...moved.items]),
+        context: it.context ?? null,
         status: it.status,
         priority: it.priority,
         due_date: it.dueDate ?? (seriesId ? now.slice(0, 10) : null),

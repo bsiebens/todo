@@ -62,7 +62,7 @@ export function ImportDialog({ onClose, onDone }: { onClose: () => void; onDone:
         <h2 id="imp-title">Import tasks</h2>
         <p className="small muted">
           Works with a Todoist or TickTick CSV export, any CSV with a Title (or Task, Subject) column such as an Outlook task export, a ToDo JSON export, or a
-          plain list with one task per line using the quick-add words. Sub-tasks become a checklist in the task's description.
+          plain list with one task per line using the quick-add words. Sub-tasks become checklist items.
         </p>
 
         <label className="filepick">

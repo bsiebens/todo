@@ -805,3 +805,49 @@ html.quick-window #root { display: flex; align-items: center; justify-content: c
 .rep-row .rep-spacer { flex: 1; }
 .rep-row .rep-num { width: 60px; }
 .rep-field, .rep-builder, .rep-part, .rep-row { min-width: 0; }
+
+/* ---------- Quick add panel: suggestions, details line, ideas, syntax hint ---------- */
+.qa-panel { display: none; flex-direction: column; gap: 8px; }
+.quickadd:focus-within .qa-panel { display: flex; }
+.topbar .quickadd .qa-panel {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 6; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px 10px; box-shadow: var(--shadow-lg);
+}
+.sheet .quickadd .qa-panel { display: flex; margin-top: 10px; }
+.quickadd .qa-panel .chips { position: static; margin: 0; padding: 0; border: 0; box-shadow: none; background: none; }
+.quickadd .qa-details input { padding-left: 10px; padding-right: 10px; height: auto; min-height: 34px; font-size: 13.5px; }
+.qa-suggest { display: flex; flex-direction: column; gap: 1px; margin: -2px -4px 0; }
+.qa-suggest button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: none; background: none; padding: 7px 8px; border-radius: 6px; color: var(--text); }
+.qa-suggest button.hl { background: var(--hover); }
+.qa-sg-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+.qa-sg-dot.k-tag { background: #16a34a; }
+.qa-sg-dot.k-project { background: #7c3aed; }
+.qa-sg-dot.k-context { background: #d97706; }
+.qa-sg-dot.k-focus { background: #eab308; }
+.qa-sg-dot.k-new { background: transparent; border: 1.5px dashed var(--text-3); }
+.qa-sg-label { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qa-sg-hint { margin-left: auto; font-size: 12px; color: var(--text-3); white-space: nowrap; }
+.qa-ideas { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.qa-idea { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px dashed var(--border-strong, var(--border)); background: none; color: var(--text-2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qa-idea:hover { background: var(--hover); color: var(--text); }
+.qa-hint { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-top: 6px; border-top: 1px solid var(--border); }
+.qa-hint code { font-size: 11.5px; padding: 1px 5px; border-radius: 4px; background: var(--hover); color: var(--text-2); }
+.chip .chip-x { border: none; background: none; padding: 0 0 0 4px; color: inherit; display: inline-flex; vertical-align: -2px; min-height: 0; }
+
+/* ---------- Checklist in the task detail ---------- */
+.checklist { display: flex; flex-direction: column; gap: 2px; }
+.cl-item { display: flex; align-items: center; gap: 8px; padding: 2px 0; border-radius: 6px; }
+.cl-item input[type='checkbox'] { width: 18px; height: 18px; flex: none; accent-color: var(--accent); margin: 0; }
+.cl-item .cl-text { flex: 1; min-width: 0; border-color: transparent; background: none; padding-left: 6px; padding-right: 6px; }
+.cl-item .cl-text:hover { border-color: var(--border); }
+.cl-item .cl-text:focus { border-color: var(--accent); background: var(--surface); }
+.cl-item.done .cl-text { text-decoration: line-through; color: var(--text-3); }
+.cl-item .iconbtn { opacity: 0; min-width: 30px; min-height: 30px; }
+.cl-item:hover .iconbtn, .cl-item:focus-within .iconbtn { opacity: 1; }
+.cl-item.dragging { opacity: .5; }
+.cl-add { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.cl-add .cl-plus { width: 18px; display: inline-flex; justify-content: center; color: var(--text-3); flex: none; }
+.cl-add input { flex: 1; }
+.cl-progress { font-weight: 500; font-size: 12.5px; color: var(--text-3); margin-left: 6px; }
+@media (hover: none) { .cl-item .iconbtn { opacity: 1; } }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

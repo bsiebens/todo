@@ -7,7 +7,8 @@ import type { Priority, Project, RecurrenceMode, Status } from './types';
  * Turns exports from other to-do apps into plain task records. Supported:
  * Todoist CSV, TickTick CSV, any CSV with a title column (Outlook / Microsoft To Do,
  * spreadsheets), a plain text or Markdown list, and this app's own JSON export.
- * Sub-tasks become a Markdown checklist in the parent's description (the app has no sub-tasks).
+ * Sub-tasks become checklist items of the parent (the app has no sub-tasks). Importers write
+ * them as "- [ ]" lines in the description; Store.importTasks turns those into the checklist.
  */
 
 export interface ImportItem {
@@ -24,6 +25,9 @@ export interface ImportItem {
   estimateMin: number | null;
   recurrence: { rule: string; mode: RecurrenceMode } | null;
   notes: string[];
+  /** Checklist items. "- [ ]" lines in the description become items too. */
+  checklist?: { text: string; done: boolean }[];
+  context?: 'home' | 'office' | 'any' | null;
 }
 
 export type ImportFormat = 'todoist' | 'ticktick' | 'csv' | 'text' | 'todo-json';
@@ -402,7 +406,7 @@ export function parseText(text: string, today: string): ImportResult {
 
 interface TodoExport {
   format: 'todo-export';
-  tasks: { id: string; title: string; description: string; status: Status; priority: Priority; dueDate: string | null; dueTime: string | null; estimateMin: number | null; projectId: string | null; seriesId: string | null; createdAt: string; completedAt: string | null }[];
+  tasks: { id: string; title: string; description: string; status: Status; priority: Priority; dueDate: string | null; dueTime: string | null; estimateMin: number | null; projectId: string | null; seriesId: string | null; createdAt: string; completedAt: string | null; checklist?: { text: string; done: boolean }[]; context?: 'home' | 'office' | 'any' | null }[];
   projects: Project[];
   tags: { id: string; name: string }[];
   taskTags: { taskId: string; tagId: string }[];
@@ -424,6 +428,8 @@ export function parseTodoJson(data: TodoExport): ImportResult {
     item.status = t.status ?? 'todo';
     item.createdAt = t.createdAt ?? null;
     item.completedAt = t.completedAt ?? null;
+    if (Array.isArray(t.checklist)) item.checklist = t.checklist.filter((c) => c && typeof c.text === 'string').map((c) => ({ text: c.text, done: c.done === true }));
+    if (t.context) item.context = t.context;
     item.projectPath = t.projectId && data.projects?.some((p) => p.id === t.projectId) ? tree.path(t.projectId, '/') : null;
     item.tags = (data.taskTags ?? []).filter((x) => x.taskId === t.id).map((x) => tagName.get(x.tagId)).filter((n): n is string => !!n);
     item.notes = (data.notes ?? []).filter((n) => n.taskId === t.id && n.kind === 'user').map((n) => n.body).reverse();
