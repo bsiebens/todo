@@ -368,7 +368,7 @@ function SignedIn() {
           <div className="srow-sub">A device that is signed out shows the sign-in screen again.</div>
         </div>
         <ul className="slist">
-          {devices.map((d) => (
+          {devices.filter((d) => !d.shareKey).map((d) => (
             <li key={d.id}>
               <Icon name="system" size={15} />
               <span className="slist-name">
@@ -386,6 +386,80 @@ function SignedIn() {
           ))}
         </ul>
       </div>
+      <ShareKeys keys={devices.filter((d) => d.shareKey)} reload={load} />
+      {error && <p className="form-error srow-msg" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+/** The server's address as other apps should call it (this page's origin in the browser). */
+function serverUrl(base: string): string {
+  return (base || (typeof location !== 'undefined' ? location.origin : '')).replace(/\/$/, '');
+}
+
+/**
+ * Share keys let a Shortcut (iPhone, iPad, Mac share sheet and Services menu) or the
+ * Outlook add-in add tasks to the Inbox. A key can only add; it can't read anything.
+ */
+function ShareKeys({ keys, reload }: { keys: DeviceInfo[]; reload: () => void }) {
+  const sync = useSync();
+  const [name, setName] = useState('iPhone Shortcut');
+  const [made, setMade] = useState<{ name: string; token: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const { busy, error, run } = useBusy();
+  const server = serverUrl(sync.baseUrl);
+  const copy = (text: string) => run(async () => (await navigator.clipboard.writeText(text), setCopied(true)));
+
+  return (
+    <div className="srow">
+      <div className="srow-text">
+        <div className="srow-title">Share to ToDo</div>
+        <div className="srow-sub">
+          A share key lets a Shortcut (share sheet on iPhone, iPad and Mac) or the Outlook add-in add tasks to your Inbox. It can only add tasks, never read them. <a href="https://github.com/bsiebens/todo/blob/main/docs/share.md" target="_blank" rel="noreferrer">How to set it up</a>
+        </div>
+      </div>
+      {made ? (
+        <div className="share-made">
+          <p>Copy the key for <strong>{made.name}</strong> now. It is shown only once.</p>
+          <div className="share-key">
+            <code>{made.token}</code>
+            <button className="btn small" onClick={() => copy(made.token)}>{copied ? 'Copied' : 'Copy'}</button>
+          </div>
+          <p className="srow-sub">
+            Send it as <code>Authorization: Bearer &lt;key&gt;</code> with a POST to <code>{server}/api/share</code>. Outlook add-in: <code>{server}/outlook/manifest.xml</code>
+          </p>
+          <button className="btn" onClick={() => (setMade(null), setCopied(false))}>Done</button>
+        </div>
+      ) : (
+        <form
+          className="share-new"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(async () => {
+              const r = await sync.api<{ token: string }>('/share/keys', { body: { name: name.trim() || 'Share key' } });
+              setMade({ name: name.trim() || 'Share key', token: r.token });
+              reload();
+            });
+          }}
+        >
+          <input aria-label="Name for the share key" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+          <button className="btn" disabled={busy}>
+            <Icon name="key" size={15} /> Make share key
+          </button>
+        </form>
+      )}
+      {keys.length > 0 && (
+        <ul className="slist">
+          {keys.map((k) => (
+            <li key={k.id}>
+              <Icon name="key" size={15} />
+              <span className="slist-name">{k.name}</span>
+              <span className="slist-meta">used {ago(k.lastSeenAt)}</span>
+              <button className="btn ghost danger small" onClick={() => run(async () => (await sync.api(`/devices/${k.id}`, { method: 'DELETE' }), reload()))}>Revoke</button>
+            </li>
+          ))}
+        </ul>
+      )}
       {error && <p className="form-error srow-msg" role="alert">{error}</p>}
     </div>
   );

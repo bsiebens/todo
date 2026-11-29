@@ -27,6 +27,17 @@ export function Sidebar({ view, onNavigate, open, onClose, onPalette }: Props) {
   const countByTag = new Map<string, number>();
   for (const tt of s.taskTags) if (d.tasks.get(tt.taskId) && isOpen(d.tasks.get(tt.taskId)!)) countByTag.set(tt.tagId, (countByTag.get(tt.tagId) ?? 0) + 1);
 
+  // Only projects and tags with open tasks are listed (a parent stays when a sub-project has some).
+  // The one you are looking at stays too, so it doesn't vanish when you finish its last task.
+  const parentOf = new Map(s.projects.map((p) => [p.id, p.parentId]));
+  const liveProjects = new Set<string>();
+  for (const id of countByProject.keys()) {
+    for (let p: string | null | undefined = id; p && !liveProjects.has(p); p = parentOf.get(p)) liveProjects.add(p);
+  }
+  if (view.kind === 'project') for (let p: string | null | undefined = view.id; p && !liveProjects.has(p); p = parentOf.get(p)) liveProjects.add(p);
+  const shownProjects = d.tree.flatten().filter((x) => !x.project.archivedAt && liveProjects.has(x.project.id));
+  const shownTags = s.tags.filter((t) => countByTag.has(t.id) || (view.kind === 'tag' && view.id === t.id));
+
   const item = (v: View, label: string, icon: IconName, count?: number, indent = 0) => {
     const on = active === viewKey(v);
     return (
@@ -67,14 +78,16 @@ export function Sidebar({ view, onNavigate, open, onClose, onPalette }: Props) {
           <span>Projects</span>
           <button className="linkbtn" onClick={() => onNavigate({ kind: 'projects' })}>Manage</button>
         </div>
-        {d.tree.flatten().filter((x) => !x.project.archivedAt).map(({ project, depth }) => item({ kind: 'project', id: project.id }, project.name, 'folder', countByProject.get(project.id), depth))}
+        {shownProjects.map(({ project, depth }) => item({ kind: 'project', id: project.id }, project.name, 'folder', countByProject.get(project.id), depth))}
         {s.projects.length === 0 && <div className="navhint">Type @Work/Admin in quick add to create one.</div>}
+        {s.projects.length > 0 && shownProjects.length === 0 && <div className="navhint">No projects with open tasks.</div>}
         <div className="navhead">
           <span>Tags</span>
           <button className="linkbtn" onClick={() => onNavigate({ kind: 'tags' })}>Manage</button>
         </div>
-        {s.tags.map((t) => item({ kind: 'tag', id: t.id }, t.name, 'tag', countByTag.get(t.id)))}
+        {shownTags.map((t) => item({ kind: 'tag', id: t.id }, t.name, 'tag', countByTag.get(t.id)))}
         {s.tags.length === 0 && <div className="navhint">Type #name in quick add to tag a task.</div>}
+        {s.tags.length > 0 && shownTags.length === 0 && <div className="navhint">No tags on open tasks.</div>}
       </div>
       <div className="sidefoot">
         <button className="nav desktop-only" onClick={onPalette} title="Command palette">

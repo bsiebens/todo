@@ -15,6 +15,8 @@ import { ContextSwitch } from './ContextSwitch';
 import { Icon } from './Icon';
 import { downloadExport, ProjectsView, SettingsView, TagsView } from './Manage';
 import { QuickAdd, SHORTCUT as QUICK_SHORTCUT } from './QuickAdd';
+import { takeSharedItem } from './share-target';
+import { isDesktop, onTrayAction, setTrayState } from '../platform/desktop';
 import { Sidebar } from './Sidebar';
 import { TaskDetail } from './TaskDetail';
 import { TaskList } from './TaskList';
@@ -39,6 +41,8 @@ export function App() {
   const [includeSub, setIncludeSub] = useState(true);
   const [palette, setPalette] = useState(false);
   const [importing, setImporting] = useState(false);
+  // Something shared to the installed web app (Windows, Android share sheet).
+  const [shared, setShared] = useState(takeSharedItem);
   const quickRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const noteRef = useRef<HTMLTextAreaElement>(null);
@@ -81,6 +85,33 @@ export function App() {
     if (isPhone()) setSelected(null);
     if (v.kind === 'search') setTimeout(() => searchRef.current?.focus(), 0);
   }, []);
+
+  // Desktop: the tray / menu bar menu lists today's Focus tasks and where you are.
+  const trayFocus = useMemo(() => (isDesktop ? selectView({ kind: 'focus' }, s, d, { showHidden: false, includeSub: false }) : null), [s, d]);
+  useEffect(() => {
+    if (!trayFocus) return;
+    const tasks = trayFocus.sections.flatMap((x) => x.tasks);
+    setTrayState({
+      signedIn: true,
+      tasks: tasks.slice(0, 8).map((t) => ({ id: t.id, title: t.title, inProgress: t.status === 'in_progress' })),
+      more: Math.max(0, tasks.length - 8),
+      contextMode: s.settings.contextMode,
+      context: d.context === 'office' ? 'office' : 'home',
+    });
+  }, [trayFocus, s.settings.contextMode, d.context]);
+  // Signed out (this view goes away): no task titles in the menu.
+  useEffect(() => (isDesktop ? () => setTrayState({ signedIn: false, tasks: [], more: 0, contextMode: 'auto', context: 'home' }) : undefined), []);
+  useEffect(() => {
+    if (!isDesktop) return;
+    return onTrayAction((a) => {
+      if (a.kind === 'task') {
+        setView({ kind: 'focus' });
+        setSelected(a.id);
+      } else if (a.kind === 'context') void store.saveSettings({ contextMode: a.mode });
+      else if (a.kind === 'sync') void sync.syncNow();
+      else navigate({ kind: a.kind });
+    });
+  }, [store, sync, navigate]);
 
   const openQuickAdd = useCallback(() => {
     if (isPhone()) setSheet(true);
@@ -379,6 +410,27 @@ export function App() {
 
       {palette && <CommandPalette commands={commands} dynamic={dynamicCommands} onClose={() => setPalette(false)} />}
       {importing && <ImportDialog onClose={() => setImporting(false)} onDone={() => { setImporting(false); navigate({ kind: 'focus' }); }} />}
+
+      {shared && (
+        <div className="sheet-bg" onClick={() => setShared(null)}>
+          <div className="sheet" role="dialog" aria-label="Shared to ToDo" onClick={(e) => e.stopPropagation()}>
+            <div className="grabber" aria-hidden="true" />
+            <div className="sheet-title">New task from {shared.notes ? 'what you shared' : 'a share'}</div>
+            <QuickAdd
+              autoFocus
+              initialText={shared.title}
+              defaultProjectId={null}
+              onCreated={(id) => {
+                if (shared.notes) void store.updateTask(id, { description: shared.notes });
+                setShared(null);
+                if (!isPhone()) setSelected(id);
+              }}
+            />
+            {shared.notes && <p className="small muted share-notes">Added to the description: {shared.notes}</p>}
+            <p className="small muted">Enter adds it to the Inbox. Click or tap outside to cancel.</p>
+          </div>
+        </div>
+      )}
 
       {sheet && (
         <div className="sheet-bg" onClick={() => setSheet(false)}>

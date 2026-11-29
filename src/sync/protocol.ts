@@ -210,6 +210,24 @@ export interface DeviceInfo {
   createdAt: string;
   lastSeenAt: string | null;
   current: boolean;
+  /** A share key (adds tasks only), not a signed-in device. */
+  shareKey?: boolean;
+}
+
+/** POST /api/share: adds one task to the Inbox. Works with a share key or a device token. */
+export interface ShareRequest {
+  /** The task's name (required). Quick-add words like "fri" or "#tag" are kept as typed. */
+  title: string;
+  /** Goes into the task's description. */
+  notes?: string;
+  /** A link back to what was shared (web page, email); added to the description. */
+  url?: string;
+  /** Where it came from, shown in the task's history ("Outlook", "iPhone"). */
+  source?: string;
+}
+
+export interface ShareResponse {
+  id: string;
 }
 
 export interface AuthStatus {

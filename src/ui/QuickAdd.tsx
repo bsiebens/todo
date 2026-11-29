@@ -9,13 +9,15 @@ interface Props {
   defaultProjectId?: Id | null;
   onCreated?: (id: Id) => void;
   autoFocus?: boolean;
+  /** Text to start with (something shared to ToDo). */
+  initialText?: string;
 }
 
 export const SHORTCUT = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K';
 
 /** One line, parsed into chips as you type. Enter saves. */
-export const QuickAdd = forwardRef<HTMLInputElement, Props>(function QuickAdd({ defaultProjectId, onCreated, autoFocus }, ref) {
-  const [text, setText] = useState('');
+export const QuickAdd = forwardRef<HTMLInputElement, Props>(function QuickAdd({ defaultProjectId, onCreated, autoFocus, initialText }, ref) {
+  const [text, setText] = useState(initialText ?? '');
   const { quickAdd } = useActions();
   const parsed = useMemo(() => (text.trim() ? parseQuickAdd(text, toDateStr(new Date())) : null), [text]);
 
@@ -47,7 +49,7 @@ export const QuickAdd = forwardRef<HTMLInputElement, Props>(function QuickAdd({ 
         <div className="chips" aria-live="polite">
           {parsed.title && <span className="small muted">{parsed.title}</span>}
           {parsed.chips.map((c, i) => (
-            <span className="chip" key={i}>{c.kind === 'date' ? formatDue(c.label, null, toDateStr(new Date())) : c.label}</span>
+            <span className={`chip k-${c.kind}`} key={i}>{c.kind === 'date' ? formatDue(c.label, null, toDateStr(new Date())) : c.label}</span>
           ))}
         </div>
       )}

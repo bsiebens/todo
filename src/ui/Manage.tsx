@@ -139,7 +139,7 @@ export function ProjectsView({ onOpen }: { onOpen: (id: string) => void }) {
   };
 
   return (
-    <div className="settings">
+    <div className="settings manage">
       <div className="viewhead"><h1>Projects</h1></div>
       <div className="addrow">
         <input placeholder="New project name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
@@ -204,10 +204,30 @@ export function ProjectsView({ onOpen }: { onOpen: (id: string) => void }) {
 export function TagsView({ onOpen }: { onOpen: (id: string) => void }) {
   const store = useStore();
   const s = useSnapshot();
+  const { notify } = useActions();
+  const [name, setName] = useState('');
+  const [weight, setWeight] = useState('');
+
+  const add = async () => {
+    if (!name.trim()) return;
+    try {
+      await store.createTag(name, Number(weight) || 0);
+      setName('');
+      setWeight('');
+    } catch (err) {
+      notify((err as Error).message);
+    }
+  };
+
   return (
-    <div className="settings">
+    <div className="settings manage">
       <div className="viewhead"><h1>Tags</h1></div>
       <p className="small muted">A tag's weight is added to the urgency of every task that has it, for example -5 for #waiting.</p>
+      <div className="addrow">
+        <input placeholder="New tag name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+        <input type="number" step={0.5} style={{ width: 110, flex: '0 0 auto', minWidth: 0 }} aria-label="Urgency weight" placeholder="Weight 0" value={weight} onChange={(e) => setWeight(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+        <button className="btn primary" onClick={add}>Add tag</button>
+      </div>
       <div className="card tree">
         {s.tags.map((t) => (
           <div className="node" key={t.id}>
@@ -217,7 +237,7 @@ export function TagsView({ onOpen }: { onOpen: (id: string) => void }) {
             <button className="btn danger" onClick={() => confirm(`Delete #${t.name}?`) && store.deleteTag(t.id)}>Delete</button>
           </div>
         ))}
-        {s.tags.length === 0 && <p className="muted">No tags yet. Type #name in quick add.</p>}
+        {s.tags.length === 0 && <p className="muted">No tags yet. Add one above, or type #name in quick add.</p>}
       </div>
     </div>
   );

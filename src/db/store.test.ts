@@ -18,6 +18,14 @@ describe('Store', () => {
     expect(s.notes.map((n) => [n.kind, n.body])).toEqual([['system', 'Created']]);
   });
 
+  it('creates a tag on its own, reusing one with the same name', async () => {
+    const id = await store.createTag('#Waiting', -5);
+    expect(store.snapshot.tags).toMatchObject([{ id, name: 'Waiting', color: null, urgencyWeight: -5 }]);
+    expect(await store.createTag('waiting')).toBe(id);
+    expect(store.snapshot.tags).toHaveLength(1);
+    await expect(store.createTag('  ')).rejects.toMatchObject({ code: 'invalid' });
+  });
+
   it('refuses dependency loops and enforces blocking with an override', async () => {
     const a = await store.createTask({ title: 'Get quote' });
     const b = await store.createTask({ title: 'Book flights' });

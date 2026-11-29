@@ -32,6 +32,11 @@
   --p2-text: #a16207;
   --p3-text: #c2410c;
   --p4-text: #b91c1c;
+  --chip-date: #1d4ed8; --chip-date-bg: #e8effd;
+  --chip-project: #7e22ce; --chip-project-bg: #f3e8ff;
+  --chip-tag: #047857; --chip-tag-bg: #dcfce7;
+  --chip-repeat: #0e7490; --chip-repeat-bg: #dff6fb;
+  --chip-est: #475569; --chip-est-bg: #eef1f5;
   --shadow-sm: 0 1px 2px rgba(16, 24, 40, .05);
   --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 2px 8px rgba(16, 24, 40, .05);
   --shadow-lg: 0 12px 40px rgba(16, 24, 40, .18);
@@ -86,6 +91,11 @@
     --p2-text: #facc15;
     --p3-text: #fdba74;
     --p4-text: #fca5a5;
+    --chip-date: #8fb0ff; --chip-date-bg: #1a2540;
+    --chip-project: #d8b4fe; --chip-project-bg: #2c1a40;
+    --chip-tag: #6ee7b7; --chip-tag-bg: #0f2f24;
+    --chip-repeat: #67e8f9; --chip-repeat-bg: #0f2c33;
+    --chip-est: #b6bfcc; --chip-est-bg: #232831;
     --shadow-sm: none;
     --shadow: 0 0 0 1px rgba(255, 255, 255, .02);
     --shadow-lg: 0 16px 48px rgba(0, 0, 0, .55);
@@ -122,6 +132,11 @@
   --p2-text: #facc15;
   --p3-text: #fdba74;
   --p4-text: #fca5a5;
+  --chip-date: #8fb0ff; --chip-date-bg: #1a2540;
+  --chip-project: #d8b4fe; --chip-project-bg: #2c1a40;
+  --chip-tag: #6ee7b7; --chip-tag-bg: #0f2f24;
+  --chip-repeat: #67e8f9; --chip-repeat-bg: #0f2c33;
+  --chip-est: #b6bfcc; --chip-est-bg: #232831;
   --shadow-sm: none;
   --shadow: 0 0 0 1px rgba(255, 255, 255, .02);
   --shadow-lg: 0 16px 48px rgba(0, 0, 0, .55);
@@ -210,6 +225,16 @@ kbd { font-family: inherit; font-size: 11px; color: var(--text-3); border: 1px s
 .badge.accent { background: var(--accent-soft); color: var(--accent-text); }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; align-items: center; }
 .chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); font-weight: 500; }
+/* Quick add chips get a colour per kind, so date, project, tags and priority are easy to tell apart. */
+.chip.k-date, .chip.k-time { background: var(--chip-date-bg); color: var(--chip-date); }
+.chip.k-project { background: var(--chip-project-bg); color: var(--chip-project); }
+.chip.k-tag { background: var(--chip-tag-bg); color: var(--chip-tag); }
+.chip.k-priority { background: var(--soon-soft); color: var(--soon); }
+.chip.k-repeat { background: var(--chip-repeat-bg); color: var(--chip-repeat); }
+.chip.k-estimate { background: var(--chip-est-bg); color: var(--chip-est); }
+.chip.k-context { background: var(--soon-soft); color: var(--warn); }
+.chip.k-checklist { background: var(--chip-est-bg); color: var(--chip-est); }
+.chip.k-focus { background: var(--chip-est-bg); color: var(--p2-text); }
 
 .segmented { display: inline-flex; padding: 3px; gap: 2px; background: var(--hover); border-radius: 10px; }
 .segmented button {
@@ -307,7 +332,7 @@ kbd { font-family: inherit; font-size: 11px; color: var(--text-3); border: 1px s
    List
    ========================================================================== */
 .list { overflow-y: auto; min-width: 0; padding: 20px 24px 96px; }
-.list-inner { max-width: 860px; margin: 0 auto; }
+.list-inner { margin: 0 auto; }
 .viewhead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 4px 0 14px; }
 .viewhead h1 { font-size: 26px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; margin: 0; }
 .viewhead .viewsub { font-size: 15px; }
@@ -471,6 +496,7 @@ textarea.desc { width: 100%; min-height: 96px; resize: vertical; line-height: 1.
 .sheet { background: var(--surface); width: min(580px, 92vw); border-radius: var(--radius-lg); padding: 18px; box-shadow: var(--shadow-lg); animation: pop .18s ease-out; }
 .sheet .grabber { display: none; }
 .sheet-title { font-weight: 700; font-size: 17px; margin-bottom: 10px; }
+.share-notes { white-space: pre-line; max-height: 6.5em; overflow: hidden; margin: 10px 0 4px; }
 .sheet .quickadd { max-width: none; }
 .sheet .quickadd .qa-kbd { display: none; }
 .drawer-bg { position: fixed; inset: 0; z-index: 29; background: var(--scrim); animation: fade .15s ease-out; }
@@ -483,6 +509,7 @@ textarea.desc { width: 100%; min-height: 96px; resize: vertical; line-height: 1.
    Settings, projects, tags
    ========================================================================== */
 .settings { max-width: 760px; }
+.settings.manage { max-width: none; }
 .settings h2 { font-size: 13px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .06em; margin: 26px 2px 8px; }
 .settings .card .actions:first-child { margin-top: 0; }
 .setting-row { display: flex; flex-direction: column; gap: 12px; }
@@ -604,6 +631,13 @@ textarea.desc { width: 100%; min-height: 96px; resize: vertical; line-height: 1.
 .slist-meta { font-size: 13px; color: var(--text-2); white-space: nowrap; }
 .btn.small { height: 30px; padding: 0 10px; font-size: 13px; box-shadow: none; }
 .form-error { color: var(--danger); font-size: 13px; margin: 8px 0 0; }
+.share-new { display: flex; gap: 8px; flex: 1 0 100%; flex-wrap: wrap; }
+.share-new input { flex: 1 1 200px; min-width: 0; }
+.share-made { flex: 1 0 100%; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.share-made p { margin: 0; }
+.share-made code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; word-break: break-all; }
+.share-key { display: flex; gap: 8px; align-items: center; width: 100%; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--accent-soft); }
+.share-key code { flex: 1 1 auto; min-width: 0; color: var(--accent-text); }
 .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; font-size: 17px; font-weight: 600; padding: 6px 12px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent-text); }
 .syncline { display: inline-flex; align-items: center; gap: 8px; }
 .sidefoot .syncline { margin-top: 2px; }
@@ -651,6 +685,8 @@ textarea.desc { width: 100%; min-height: 96px; resize: vertical; line-height: 1.
 }
 .picker-opt > .icon { color: var(--text-3); flex: none; }
 .picker-opt.hl { background: var(--hover); }
+.picker-opt.create { color: var(--accent-text); border-top: 1px solid var(--border); margin-top: 4px; }
+.picker-opt.create > .icon { color: var(--accent); }
 .picker-opt.on { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
 .picker-opt.on > .icon, .picker-check { color: var(--accent); }
 .picker-opt.inbox { border-bottom: 1px solid var(--border); border-radius: var(--radius-sm) var(--radius-sm) 0 0; margin-bottom: 4px; }
