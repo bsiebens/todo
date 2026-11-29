@@ -24,7 +24,7 @@ export function TaskDetail({ taskId, onSelect, onClose, noteInputRef, titleInput
   const store = useStore();
   const s = useSnapshot();
   const d = useDerived();
-  const { changeStatus, notify } = useActions();
+  const { changeStatus, notify, ask } = useActions();
   const task = d.tasks.get(taskId);
   const [title, setTitle] = useState(task?.title ?? '');
   const [desc, setDesc] = useState(task?.description ?? '');
@@ -80,7 +80,7 @@ export function TaskDetail({ taskId, onSelect, onClose, noteInputRef, titleInput
           aria-label="Delete task"
           title="Delete task"
           onClick={async () => {
-            if (confirm(`Delete "${task.title}"?`)) {
+            if (await ask({ title: `Delete "${task.title}"?`, body: 'This cannot be undone.', confirm: 'Delete task', danger: true })) {
               await store.deleteTask(task.id);
               onClose();
             }

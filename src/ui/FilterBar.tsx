@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { addFilter, removeFilter, updateFilter } from '../domain/filters';
 import type { Id } from '../domain/types';
+import { useActions } from './actions';
 import { useSnapshot, useStore } from './state';
 import type { View } from './views';
 
@@ -44,6 +45,7 @@ export function SaveFilter({ query, onSaved }: { query: string; onSaved: (id: Id
 /** Shows a saved filter's query, with rename/edit and delete. */
 export function FilterHeader({ id, onNavigate }: { id: Id; onNavigate: (v: View) => void }) {
   const store = useStore();
+  const { ask } = useActions();
   const s = useSnapshot();
   const f = s.settings.savedFilters.find((x) => x.id === id);
   const [edit, setEdit] = useState<{ name: string; query: string } | null>(null);
@@ -57,7 +59,7 @@ export function FilterHeader({ id, onNavigate }: { id: Id; onNavigate: (v: View)
         <button
           className="btn small danger"
           onClick={async () => {
-            if (!confirm(`Delete the filter "${f.name}"? Your tasks stay as they are.`)) return;
+            if (!(await ask({ title: `Delete the filter "${f.name}"?`, body: 'Your tasks stay as they are.', confirm: 'Delete filter', danger: true }))) return;
             await store.saveSettings({ savedFilters: removeFilter(list, id) });
             onNavigate({ kind: 'focus' });
           }}

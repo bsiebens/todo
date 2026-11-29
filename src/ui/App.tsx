@@ -30,7 +30,7 @@ export function App() {
   const store = useStore();
   const s = useSnapshot();
   const d = useDerived();
-  const { changeStatus, quickAdd, notify } = useActions();
+  const { changeStatus, quickAdd, notify, ask } = useActions();
   const { setPref } = useTheme();
   const sync = useSync();
   const syncStatus = useSyncStatus();
@@ -184,9 +184,9 @@ export function App() {
   const clearFocus = useCallback(async () => {
     const today = toDateStr(new Date());
     const picked = store.snapshot.tasks.filter((t) => isOpen(t) && pickedToday(t, today));
-    if (!picked.length || !confirm(`Take ${picked.length} task${picked.length === 1 ? '' : 's'} out of Focus? Tasks in progress stay.`)) return;
+    if (!picked.length || !(await ask({ title: `Take ${picked.length} task${picked.length === 1 ? '' : 's'} out of Focus?`, body: 'Tasks in progress stay.', confirm: 'Clear Focus' }))) return;
     await store.setFocus(picked.map((t) => t.id), false);
-  }, [store]);
+  }, [store, ask]);
 
   const commands = useMemo<Command[]>(() => {
     const out: Command[] = [];
@@ -235,7 +235,7 @@ export function App() {
       out.push(task('note', 'Add a note to', 'logbook', () => setTimeout(() => noteRef.current?.focus(), 0), 'N', 'comment'));
       out.push(
         task('delete', 'Delete', 'trash', async () => {
-          if (confirm(`Delete "${cur.title}"?`)) await store.deleteTask(cur.id);
+          if (await ask({ title: `Delete "${cur.title}"?`, body: 'This cannot be undone.', confirm: 'Delete task', danger: true })) await store.deleteTask(cur.id);
         }),
       );
     }
@@ -250,7 +250,7 @@ export function App() {
     out.push({ id: 'import', group: 'Data', label: 'Import tasks from another app', icon: 'upload', keywords: 'todoist ticktick csv outlook', run: () => setImporting(true) });
     out.push({ id: 'export', group: 'Data', label: 'Export everything as JSON', icon: 'logbook', keywords: 'backup download', run: () => downloadExport(store) });
     return out;
-  }, [navigate, savedFilters, d.tree, d.tasks, s.tags, selected, isList, view, showHidden, changeStatus, store, openQuickAdd, setPref, clearFocus]);
+  }, [navigate, savedFilters, d.tree, d.tasks, s.tags, selected, isList, view, showHidden, changeStatus, store, openQuickAdd, setPref, clearFocus, ask]);
 
   const dynamicCommands = useCallback(
     (q: string): Command[] => {
