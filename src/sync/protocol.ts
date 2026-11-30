@@ -104,6 +104,7 @@ export const ENTITIES = {
       context: e(['home', 'office', 'any'], true),
       /** JSON list of { id, text, done }. */
       checklist: t(false),
+      reviewed_at: t(),
       sort_key: t(false),
       created_at: t(false),
       updated_at: t(false),
@@ -246,6 +247,11 @@ export interface ReminderSettings {
   /** Morning summary of what is due today or overdue. */
   digest: boolean;
   digestTime: string; // HH:MM
+  /** Weekly nudge to review tasks not looked at in two weeks. */
+  review: boolean;
+  /** 1 = Monday ... 7 = Sunday. */
+  reviewDay: number;
+  reviewTime: string; // HH:MM
 }
 
-export const DEFAULT_REMINDERS: ReminderSettings = { atDueTime: true, leadMin: 0, digest: true, digestTime: '08:00' };
+export const DEFAULT_REMINDERS: ReminderSettings = { atDueTime: true, leadMin: 0, digest: true, digestTime: '08:00', review: true, reviewDay: 1, reviewTime: '09:00' };

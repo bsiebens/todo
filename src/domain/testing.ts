@@ -17,6 +17,7 @@ export function makeTask(p: Partial<Task> = {}): Task {
     seriesId: null,
     focus: false,
     focusDate: null,
+    reviewedAt: null,
     context: null,
     checklist: [],
     sortKey: 'a0',

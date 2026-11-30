@@ -4,7 +4,7 @@ import { ENTITIES, type EntityName } from '../sync/protocol';
  * Fields added after migration 2, with the number of the migration that adds them
  * (counted from 1). A migration's triggers only mention the fields that exist by then.
  */
-const LATER_FIELDS: Record<string, Record<string, number>> = { task: { focus_date: 3, context: 4, checklist: 4 } };
+const LATER_FIELDS: Record<string, Record<string, number>> = { task: { focus_date: 3, context: 4, checklist: 4, reviewed_at: 5 } };
 
 /** The synced columns of a row entity as they are after migration `version`. */
 function fieldsAt(name: EntityName, version: number): string[] {
@@ -49,6 +49,16 @@ export function checklistMigration(): string[] {
     'DROP TRIGGER IF EXISTS sync_task_ins',
     'DROP TRIGGER IF EXISTS sync_task_upd',
     ...rowTriggers('task', fieldsAt('task', 4)),
+  ];
+}
+
+/** Migration 5: task.reviewed_at, when the task was last looked at in the weekly review. */
+export function reviewMigration(): string[] {
+  return [
+    'ALTER TABLE task ADD COLUMN reviewed_at TEXT',
+    'DROP TRIGGER IF EXISTS sync_task_ins',
+    'DROP TRIGGER IF EXISTS sync_task_upd',
+    ...rowTriggers('task', fieldsAt('task', 5)),
   ];
 }
 

@@ -622,6 +622,8 @@ textarea.desc { width: 100%; min-height: 96px; resize: vertical; line-height: 1.
 .srow-form { display: flex; gap: 8px; flex: 0 1 320px; }
 .srow-form input, .srow-input { flex: 1 1 auto; min-width: 0; width: 100%; max-width: 320px; }
 .srow > select, .srow > input[type='time'] { width: auto; min-width: 170px; }
+.srow-pair { display: flex; gap: 8px; }
+.srow-pair select { width: auto; min-width: 140px; }
 .srow-note { font-size: 13px; color: var(--text-2); margin: 0; padding: 0 0 14px; }
 .srow-msg { margin: 0; padding: 0 0 14px; }
 .scheck { display: flex; align-items: center; gap: 12px; flex: 1 1 260px; min-width: 0; cursor: pointer; }

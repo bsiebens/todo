@@ -7,6 +7,8 @@ import { byUrgency, type Derived } from './state';
 export type View =
   | { kind: 'focus' }
   | { kind: 'plan' }
+  /** Weekly review: open tasks not looked at in two weeks, edited in place. */
+  | { kind: 'review' }
   /** day: the calendar day picked in Upcoming (YYYY-MM-DD); the list then shows only that day. */
   | { kind: 'upcoming'; day?: string }
   | { kind: 'inbox' }
