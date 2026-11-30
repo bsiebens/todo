@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Context, Project, Tag } from '../domain/types';
 import { isOpen } from '../domain/types';
 import { useActions } from './actions';
@@ -16,24 +16,95 @@ function weightText(w: number): string {
   return w > 0 ? `+${w}` : w < 0 ? `−${Math.abs(w)}` : '0';
 }
 
-/** A chip that shows its value; an invisible native select on top does the picking (works with touch and keyboard). */
-function ChipSelect({ className, label, title, icon, value, onChange, children }: {
+type ChipOption = { value: string; label: string; icon?: IconName; depth?: number; disabled?: boolean };
+
+/** A chip that shows its value and opens a small menu to pick another one (arrow keys, Enter and Escape work). */
+function ChipSelect({ className, label, title, heading, icon, value, onChange, options }: {
   className: string;
+  heading?: string;
   label: string;
   title: string;
   icon?: IconName;
   value: string;
   onChange: (v: string) => void;
-  children: ReactNode;
+  options: ChipOption[];
 }) {
+  const [open, setOpen] = useState(false);
+  const [up, setUp] = useState(false);
+  const wrapRef = useRef<HTMLSpanElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(wrapRef, open, close);
+
+  useLayoutEffect(() => {
+    if (!open) return setUp(false);
+    const pop = popRef.current;
+    const r = pop?.getBoundingClientRect();
+    if (r && r.bottom > window.innerHeight - 8 && r.height + 60 < r.top) setUp(true);
+    (pop?.querySelector<HTMLElement>('[aria-checked="true"]') ?? pop?.querySelector<HTMLElement>('button:not(:disabled)'))?.focus({ preventScroll: true });
+  }, [open]);
+
+  const pick = (v: string) => {
+    setOpen(false);
+    btnRef.current?.focus({ preventScroll: true });
+    if (v !== value) onChange(v);
+  };
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      setOpen(false);
+      btnRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return;
+    e.preventDefault();
+    const items = [...(popRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])];
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : e.key === 'ArrowDown' ? Math.min(items.length - 1, i + 1) : Math.max(0, i - 1);
+    items[next]?.focus();
+  };
+
   return (
-    <span className={`mchip ${className}`} title={title}>
-      {icon && <Icon name={icon} size={13} />}
-      <span className="mchip-text">{label}</span>
-      <Icon name="chevron" size={12} className="mchip-chev" />
-      <select aria-label={title} value={value} onChange={(e) => onChange(e.target.value)}>
-        {children}
-      </select>
+    <span className="mpick" ref={wrapRef}>
+      <button
+        ref={btnRef}
+        type="button"
+        className={`mchip ${className}${open ? ' open' : ''}`}
+        title={title}
+        aria-label={`${title}: ${label}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        onKeyDown={(e) => (e.key === 'ArrowDown' || e.key === 'ArrowUp') && (e.preventDefault(), setOpen(true))}
+      >
+        {icon && <Icon name={icon} size={13} />}
+        <span className="mchip-text">{label}</span>
+        <Icon name="chevron" size={12} className="mchip-chev" />
+      </button>
+      {open && (
+        <div className={`mmenu mpick-pop${up ? ' up' : ''}`} ref={popRef} role="menu" aria-label={title} onKeyDown={onKey}>
+          <div className="mmenu-head">{heading ?? title}</div>
+          <div className="mpick-list">
+            {options.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                role="menuitemradio"
+                aria-checked={o.value === value}
+                disabled={o.disabled}
+                className={`mmenu-item mpick-opt${o.value === value ? ' on' : ''}`}
+                style={o.depth ? ({ paddingLeft: 10 + o.depth * 16 } as CSSProperties) : undefined}
+                onClick={() => pick(o.value)}
+              >
+                {o.icon ? <Icon name={o.icon} size={16} /> : <span className="mpick-noicon" />}
+                <span className="mpick-label">{o.label}</span>
+                {o.value === value && <Icon name="check" size={15} className="mpick-check" />}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </span>
   );
 }
@@ -170,12 +241,18 @@ export function ProjectsView({ onOpen }: { onOpen: (id: string) => void }) {
         <form className="madd" onSubmit={(e) => (e.preventDefault(), add())}>
           <Icon name="plus" size={18} className="madd-icon" />
           <input className="madd-name" placeholder="New project" aria-label="New project name" value={name} onChange={(e) => setName(e.target.value)} />
-          <ChipSelect className="madd-parent" label={parentName ? `in ${parentName}` : 'Top level'} title="Parent project" value={parent} onChange={setParent}>
-            <option value="">Top level</option>
-            {flat.map(({ project, depth }) => (
-              <option key={project.id} value={project.id}>{'  '.repeat(depth) + project.name}</option>
-            ))}
-          </ChipSelect>
+          <ChipSelect
+            className="madd-parent"
+            label={parentName ? `in ${parentName}` : 'Top level'}
+            title="Parent project"
+            heading="Add to"
+            value={parent}
+            onChange={setParent}
+            options={[
+              { value: '', label: 'Top level', icon: 'grid' },
+              ...flat.map(({ project, depth }) => ({ value: project.id, label: project.name, icon: 'folder' as IconName, depth })),
+            ]}
+          />
           <button className="btn primary small" disabled={!name.trim()}>Add</button>
         </form>
         {flat.map(({ project, depth }) => (
@@ -225,14 +302,16 @@ function ProjectRow({ project: p, depth, count, onOpen }: { project: Project; de
           label={p.context || ctx !== 'any' ? CONTEXT_LABEL[ctx] : 'Context'}
           icon={CONTEXT_ICON[ctx] ?? (p.context || ctx !== 'any' ? undefined : 'plus')}
           title={ctxTitle}
+          heading="Context"
           value={p.context ?? ''}
           onChange={(v) => update({ context: (v || null) as Context | null })}
-        >
-          <option value="">{parent ? `Same as ${parent.name} (${CONTEXT_LABEL[inheritedCtx]})` : 'Not set'}</option>
-          <option value="office">Office</option>
-          <option value="home">Home</option>
-          <option value="any">Anywhere</option>
-        </ChipSelect>
+          options={[
+            { value: '', label: parent ? `Same as ${parent.name} (${CONTEXT_LABEL[inheritedCtx]})` : 'Not set', icon: parent ? 'folder' : undefined },
+            { value: 'office', label: 'Office', icon: 'office' },
+            { value: 'home', label: 'Home', icon: 'home' },
+            { value: 'any', label: 'Anywhere' },
+          ]}
+        />
       </span>
       <span className="mrow-count" title={count ? `${count} open task${count === 1 ? '' : 's'}` : undefined}>{count || ''}</span>
       <span className="mrow-tools">
