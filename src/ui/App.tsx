@@ -16,6 +16,7 @@ import { Icon } from './Icon';
 import { downloadExport, SettingsView } from './Manage';
 import { ProjectsView, TagsView } from './ManageLists';
 import { QuickAdd, SHORTCUT as QUICK_SHORTCUT } from './QuickAdd';
+import { ReviewView } from './Review';
 import { takeSharedItem } from './share-target';
 import { isDesktop, onTrayAction, setTrayState } from '../platform/desktop';
 import { Sidebar } from './Sidebar';
@@ -49,13 +50,20 @@ export function App() {
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
 
-  const isList = !['projects', 'tags', 'settings', 'analytics', 'urgency'].includes(view.kind);
+  const isList = !['projects', 'tags', 'settings', 'analytics', 'urgency', 'review'].includes(view.kind);
   const result = useMemo(() => (isList ? selectView(view, s, d, { showHidden, includeSub }) : null), [view, s, d, showHidden, includeSub, isList]);
   const flat = useMemo(() => result?.sections.flatMap((x) => x.tasks) ?? [], [result]);
 
   // A reminder notification opens its task (#task=ID).
   useEffect(() => {
     const open = (hash: string) => {
+      // The weekly review reminder opens the Review screen.
+      if (hash === '#review') {
+        setView({ kind: 'review' });
+        setSelected(null);
+        history.replaceState(null, '', location.pathname + location.search);
+        return;
+      }
       const m = /^#task=([A-Za-z0-9-]+)$/.exec(hash);
       if (!m) return;
       setView({ kind: 'focus' });
@@ -200,7 +208,8 @@ export function App() {
     });
     out.push(
       go('Focus', { kind: 'focus' }, 'focus', 'home next today'),
-      go('All open tasks', { kind: 'plan' }, 'list', 'plan review my day pick'),
+      go('All open tasks', { kind: 'plan' }, 'list', 'plan my day pick'),
+      go('Review', { kind: 'review' }, 'review', 'weekly review triage tidy cleanup'),
       go('Upcoming', { kind: 'upcoming' }, 'upcoming', 'calendar'),
       go('Inbox', { kind: 'inbox' }, 'inbox'),
       go('Logbook', { kind: 'logbook' }, 'logbook', 'done completed history'),
@@ -322,6 +331,7 @@ export function App() {
             <div className="list-inner">
               {view.kind === 'settings' && <SettingsView onNavigate={navigate} onImport={() => setImporting(true)} />}
               {view.kind === 'urgency' && <TuningView />}
+              {view.kind === 'review' && <ReviewView />}
               {view.kind === 'analytics' && <AnalyticsView onNavigate={navigate} />}
               {view.kind === 'projects' && <ProjectsView onOpen={(id) => navigate({ kind: 'project', id })} />}
               {view.kind === 'tags' && <TagsView onOpen={(id) => navigate({ kind: 'tag', id })} />}
@@ -399,7 +409,7 @@ export function App() {
         {([
           ['Focus', 'focus', view.kind === 'focus', () => navigate({ kind: 'focus' })],
           ['Upcoming', 'upcoming', view.kind === 'upcoming', () => navigate({ kind: 'upcoming' })],
-          ['Browse', 'grid', ['plan', 'project', 'inbox', 'tag', 'filter', 'projects', 'tags', 'logbook', 'analytics', 'urgency', 'settings'].includes(view.kind), () => setDrawer(true)],
+          ['Browse', 'grid', ['plan', 'review', 'project', 'inbox', 'tag', 'filter', 'projects', 'tags', 'logbook', 'analytics', 'urgency', 'settings'].includes(view.kind), () => setDrawer(true)],
           ['Search', 'search', view.kind === 'search', () => navigate({ kind: 'search', q: '' })],
         ] as const).map(([label, icon, on, go]) => (
           <button key={label} className={on ? 'active' : ''} aria-current={on ? 'page' : undefined} onClick={go}>

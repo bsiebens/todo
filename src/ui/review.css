@@ -1,0 +1,121 @@
+/* ==========================================================================
+   Weekly review (src/ui/Review.tsx): one card per task, every field editable in place.
+   ========================================================================== */
+.rv-bar { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; margin: 0 0 14px; }
+.rv-progress { display: flex; align-items: center; gap: 10px; flex: 1 1 200px; min-width: 0; }
+.rv-meter { flex: 1; max-width: 260px; height: 6px; border-radius: 999px; background: var(--hover); overflow: hidden; }
+.rv-meter span { display: block; height: 100%; background: var(--ok); border-radius: inherit; transition: width .25s ease-out; }
+.rv-all { margin-left: auto; }
+
+.rv-list { display: flex; flex-direction: column; gap: 10px; }
+
+.rv-card {
+  position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 12px 14px 12px; transition: opacity .15s, border-color .15s;
+}
+/* Same left edge as the list rows, so a high priority task stands out here too. */
+.rv-card.pr2 { box-shadow: inset 4px 0 0 var(--p2), var(--shadow); }
+.rv-card.pr3 { box-shadow: inset 4px 0 0 var(--p3), var(--shadow); }
+.rv-card.pr4 { box-shadow: inset 4px 0 0 var(--p4), var(--shadow); }
+.rv-card.reviewed { border-color: color-mix(in srgb, var(--ok) 45%, var(--border)); }
+
+.rv-head { display: flex; align-items: flex-start; gap: 10px; }
+.rv-head > .check { margin-top: 8px; }
+.rv-head > .pick { margin-top: 1px; }
+.rv-titlewrap { flex: 1; min-width: 0; }
+.rv-title {
+  width: 100%; border-color: transparent; background-color: transparent; padding: 0 6px; margin-left: -6px;
+  font-weight: 600; font-size: 1.05em;
+}
+.rv-title:hover { border-color: var(--border); }
+.rv-title:focus { background-color: var(--surface); }
+.rv-sub { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-2); margin-top: 1px; min-width: 0; }
+.rv-age { color: var(--text-3); white-space: nowrap; }
+.rv-age.ok { color: var(--ok); font-weight: 600; }
+.rv-desc { min-width: 0; flex: 1 1 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-3); }
+.rv-ok { flex: none; margin-top: 3px; }
+.rv-ok.on { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, var(--surface)); }
+
+.rv-fields {
+  display: grid; gap: 8px 10px; margin: 10px 0 0 32px;
+  grid-template-columns: minmax(170px, 1.3fr) auto minmax(165px, .9fr) minmax(145px, .7fr) minmax(170px, 1.2fr);
+  align-items: end;
+}
+.rv-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rv-label { font-size: 11px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .05em; }
+.rv-overdue { color: var(--danger); }
+.rv-field select, .rv-field input[type='date'] { width: 100%; }
+.rv-inline { display: flex; align-items: center; gap: 2px; }
+.rv-inline input[type='date'] { flex: 1; min-width: 0; }
+.rv-inline input.overdue { color: var(--danger); font-weight: 600; }
+.rv-clear { min-width: 30px; min-height: 30px; }
+
+.rv-seg { height: var(--control-h); align-items: center; }
+.rv-seg button { padding: 0 9px; }
+.rv-seg button.on.p1 { color: var(--p1-text); }
+.rv-seg button.on.p2 { color: var(--p2-text); }
+.rv-seg button.on.p3 { color: var(--p3-text); }
+.rv-seg button.on.p4 { color: #fff; background: #dc2626; }
+
+/* Tag chips inside a box that looks like a field. */
+.rv-tags {
+  position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-height: var(--control-h);
+  padding: 3px 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); cursor: text;
+}
+.rv-tags:hover { border-color: var(--border-strong); }
+.rv-tags:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.rv-tags .chip { display: inline-flex; align-items: center; }
+.rv-tags input { flex: 1 1 60px; min-width: 60px; border: none; height: 28px; min-height: 28px; padding: 0 4px; background: none; box-shadow: none; }
+.rv-tags input:focus { box-shadow: none; }
+.rv-tags .suggest { top: 100%; }
+
+.rv-note { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 0 32px; }
+.rv-noteicon { color: var(--text-3); }
+.rv-note input { flex: 1 1 220px; min-width: 0; height: 32px; min-height: 32px; background-color: var(--surface-2); }
+.rv-lastnote { flex: 1 1 100%; font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 23px; }
+
+/* Reviewed with the button, or completed: one quiet line. */
+.rv-card.folded { display: flex; align-items: center; gap: 10px; padding: 8px 14px; box-shadow: none; background: var(--surface-2); }
+.rv-foldmark { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); flex: none; }
+.rv-foldmark.done { color: var(--on-accent); background: var(--ok); }
+.rv-foldtitle { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); }
+.rv-foldstate { white-space: nowrap; }
+
+.rv-empty { display: flex; align-items: flex-start; gap: 12px; }
+.rv-empty > .icon { color: var(--ok); margin-top: 1px; }
+
+/* Narrower main area (task detail open, small laptop): fields wrap onto two rows. */
+@media (max-width: 1180px) {
+  .rv-fields { grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1fr); }
+  .rv-tagsfield { grid-column: span 2; }
+}
+
+@media (max-width: 719px) {
+  .rv-bar { gap: 10px; }
+  .rv-bar .segmented { flex: 1 1 100%; }
+  .rv-bar .segmented button { flex: 1; justify-content: center; }
+  .rv-all { margin-left: 0; }
+  .rv-card { padding: 12px; }
+  .rv-ok-phone { width: 100%; margin-top: 12px; }
+  .rv-fields { margin-left: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .rv-project, .rv-prio, .rv-tagsfield { grid-column: 1 / -1; }
+  .rv-seg { display: flex; }
+  .rv-seg button { flex: 1; justify-content: center; }
+  .rv-note { margin-left: 0; }
+  .rv-lastnote { padding-left: 0; }
+}
+
+/* Terminal look: hairlines, square edges, a prompt-like progress line. */
+:root[data-look='terminal'] {
+  & .rv-card { box-shadow: none; }
+  & .rv-card.pr2 { box-shadow: inset 2px 0 0 var(--p2); }
+  & .rv-card.pr3 { box-shadow: inset 2px 0 0 var(--p3); }
+  & .rv-card.pr4 { box-shadow: inset 2px 0 0 var(--p4); }
+  & .rv-list { gap: 6px; }
+  & .rv-title { font-weight: 600; font-size: 1em; }
+  & .rv-meter { border-radius: 0; height: 8px; }
+  & .rv-label { letter-spacing: .1em; font-size: 10.5px; }
+  & .rv-foldmark { border-radius: 2px; }
+  & .rv-tags .chip { background: none; padding-inline: 2px; color: var(--accent-text); }
+  & .rv-seg button.on.p4 { color: var(--p4-text); background: var(--surface); }
+}

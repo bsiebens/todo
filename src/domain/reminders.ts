@@ -68,6 +68,37 @@ export function dueReminders(tasks: DueTask[], settings: ReminderSettings, now: 
   return out;
 }
 
+/** Weekday of a YYYY-MM-DD date: 1 = Monday ... 7 = Sunday. */
+function isoWeekday(date: string): number {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay() || 7;
+}
+
+/** Whether `now` is in the weekly review reminder's window (its day, from its time for a few hours). */
+export function reviewWindow(settings: ReminderSettings, now: Date, tz: string): { date: string } | null {
+  if (!settings.review) return null;
+  const local = localParts(now, tz);
+  if (isoWeekday(local.date) !== settings.reviewDay) return null;
+  if (local.time < settings.reviewTime || local.time >= addHours(settings.reviewTime, DIGEST_WINDOW_H)) return null;
+  return { date: local.date };
+}
+
+/**
+ * The weekly nudge to review open tasks not looked at in two weeks (Monday 09:00 by
+ * default, device time). `pending` counts them; with none pending nothing is sent.
+ */
+export function reviewReminder(pending: number, settings: ReminderSettings, now: Date, tz: string): Reminder | null {
+  const w = reviewWindow(settings, now, tz);
+  if (!w || pending <= 0) return null;
+  return {
+    key: `review:${w.date}`,
+    title: 'Weekly review',
+    body: `${pending} open ${pending === 1 ? 'task needs' : 'tasks need'} a look. Check projects, tags, due dates and priorities.`,
+    tag: 'review',
+    url: '/#review',
+  };
+}
+
 function addHours(hm: string, h: number): string {
   const [hh, mm] = hm.split(':').map(Number) as [number, number];
   const total = Math.min(hh + h, 24);

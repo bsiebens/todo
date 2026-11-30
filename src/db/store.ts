@@ -445,6 +445,15 @@ export class Store {
     await this.write(ids.map((id) => ({ sql: 'UPDATE task SET focus = ?, focus_date = ?, updated_at = ? WHERE id = ?', params: [on ? 1 : 0, on ? today : null, now, id] })));
   }
 
+  /**
+   * Records that tasks were looked at in the weekly review (now, or `at`; null = not reviewed).
+   * Leaves updated_at alone: a review is not an edit.
+   */
+  async markReviewed(ids: Id[], at: string | null = nowIso()): Promise<void> {
+    if (!ids.length) return;
+    await this.write(ids.map((id) => ({ sql: 'UPDATE task SET reviewed_at = ? WHERE id = ?', params: [at, id] })));
+  }
+
   async setTags(taskId: Id, names: string[]): Promise<void> {
     await this.write([
       { sql: 'DELETE FROM task_tag WHERE task_id = ?', params: [taskId] },

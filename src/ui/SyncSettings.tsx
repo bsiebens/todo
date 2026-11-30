@@ -530,6 +530,7 @@ function ShareHelp({ server, onClose }: { server: string; onClose: () => void })
 }
 
 const LEADS = [0, 5, 10, 15, 30, 60];
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 function Reminders() {
   const store = useStore();
@@ -579,6 +580,24 @@ function Reminders() {
           </span>
         </label>
         <input type="time" aria-label="Summary time" value={r.digestTime} disabled={!r.digest} onChange={(e) => e.target.value && save({ digestTime: e.target.value })} />
+      </div>
+
+      <div className="srow">
+        <label className="scheck">
+          <input type="checkbox" checked={r.review} onChange={(e) => save({ review: e.target.checked })} />
+          <span className="srow-text">
+            <span className="srow-title">Weekly review</span>
+            <span className="srow-sub">Tasks not looked at in two weeks, on this device's clock</span>
+          </span>
+        </label>
+        <div className="srow-pair">
+          <select aria-label="Review day" value={r.reviewDay} disabled={!r.review} onChange={(e) => save({ reviewDay: Number(e.target.value) })}>
+            {WEEKDAYS.map((name, i) => (
+              <option key={name} value={i + 1}>{name}</option>
+            ))}
+          </select>
+          <input type="time" aria-label="Review time" value={r.reviewTime} disabled={!r.review} onChange={(e) => e.target.value && save({ reviewTime: e.target.value })} />
+        </div>
       </div>
       <p className="srow-note">These settings apply to all your devices.</p>
     </div>

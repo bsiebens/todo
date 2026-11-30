@@ -364,6 +364,27 @@ describe('reminders', () => {
     expect(await notifier.tick(new Date('2026-12-01T07:05:00Z'))).toBe(0);
     stopAll(a, b);
   });
+
+  it('nudges for the weekly review on Monday at 09:00 device time, counting unreviewed open tasks', async () => {
+    const { a, b } = await subscribed();
+    await a.store.saveSettings({ reminders: { atDueTime: false, leadMin: 0, digest: false, digestTime: '08:00', review: true, reviewDay: 1, reviewTime: '09:00' } });
+    await a.store.createTask({ title: 'Never reviewed' });
+    const old = await a.store.createTask({ title: 'Reviewed long ago' });
+    await a.store.markReviewed([old], '2026-11-01T10:00:00.000Z');
+    const recent = await a.store.createTask({ title: 'Reviewed last week' });
+    await a.store.markReviewed([recent], '2026-11-25T10:00:00.000Z');
+    const done = await a.store.createTask({ title: 'Finished' });
+    await a.store.setStatus(done, 'done');
+    await a.sync.syncNow();
+    // 30 Nov 2026 is a Monday; 09:00 in Brussels is 08:00 UTC.
+    expect(await notifier.tick(new Date('2026-11-30T07:59:00Z'))).toBe(0);
+    expect(await notifier.tick(new Date('2026-11-30T08:00:30Z'))).toBe(1);
+    expect(pushed[0]).toMatchObject({ title: 'Weekly review', url: '/#review' });
+    expect(pushed[0]!.body).toContain('2 open tasks need a look');
+    expect(await notifier.tick(new Date('2026-11-30T08:10:00Z'))).toBe(0);
+    expect(await notifier.tick(new Date('2026-12-01T08:00:30Z'))).toBe(0);
+    stopAll(a, b);
+  });
 });
 
 describe('share keys', () => {

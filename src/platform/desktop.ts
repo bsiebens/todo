@@ -1,4 +1,5 @@
-import { dueReminders } from '../domain/reminders';
+import { dueReminders, reviewReminder } from '../domain/reminders';
+import { needsReview } from '../domain/review';
 import type { Store } from '../db/store';
 import { quickAddTask } from '../db/quick-add';
 import { subscribeTheme, themePref } from '../ui/theme';
@@ -112,7 +113,10 @@ function startReminders(store: Store, signedIn: () => boolean) {
     // Task titles stay hidden until the app is paired with the server.
     if (!prefs.notifications || !signedIn()) return;
     const now = new Date();
-    const due = dueReminders(reminderTasks(store.snapshot.tasks), store.snapshot.settings.reminders, now, tz);
+    const settings = store.snapshot.settings.reminders;
+    const due = dueReminders(reminderTasks(store.snapshot.tasks), settings, now, tz);
+    const review = reviewReminder(store.snapshot.tasks.filter((t) => needsReview(t, now)).length, settings, now, tz);
+    if (review) due.push(review);
     const fired = pruneFired(loadFired(), now.getTime());
     const fresh = due.filter((r) => !fired[r.key]);
     if (!fresh.length) return;

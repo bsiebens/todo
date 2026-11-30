@@ -1,7 +1,8 @@
 import * as webpush from 'web-push';
 import { DEFAULT_REMINDERS, type ReminderSettings } from '../src/sync/protocol';
 import { getKv, setKv, type Db } from './db';
-import { dueReminders, type DueTask } from '../src/domain/reminders';
+import { dueReminders, reviewReminder, reviewWindow, type DueTask } from '../src/domain/reminders';
+import { needsReview } from '../src/domain/review';
 import { addDays, localParts } from './tz';
 
 export interface PushPayload {
@@ -64,7 +65,12 @@ export class Notifier {
   private async forAccount(accountId: string, tz: string, now: Date): Promise<number> {
     const settings = await this.settings(accountId);
     const tasks = await this.dueTasks(accountId, addDays(localParts(now, tz).date, 1));
-    const out = dueReminders(tasks, settings, now, tz).map(({ key, ...payload }) => ({ key, payload }));
+    const reminders = dueReminders(tasks, settings, now, tz);
+    if (reviewWindow(settings, now, tz) && !(await this.claimed(accountId, `review:${localParts(now, tz).date}`))) {
+      const review = reviewReminder(await this.reviewCount(accountId, now), settings, now, tz);
+      if (review) reminders.push(review);
+    }
+    const out = reminders.map(({ key, ...payload }) => ({ key, payload }));
 
     let sent = 0;
     for (const { key, payload } of out) {
@@ -100,6 +106,30 @@ export class Notifier {
     } catch {
       return DEFAULT_REMINDERS;
     }
+  }
+
+  private async claimed(accountId: string, key: string): Promise<boolean> {
+    return (await this.db.query('SELECT 1 FROM reminder_sent WHERE account_id = $1 AND key = $2', [accountId, key])).length > 0;
+  }
+
+  /** Open, not deleted tasks not reviewed in the last two weeks. */
+  private async reviewCount(accountId: string, now: Date): Promise<number> {
+    const rows = await this.db.query<{ entity_id: string; field: string; value: unknown }>(
+      `SELECT entity_id, field, value FROM field_state
+       WHERE account_id = $1 AND entity = 'task' AND field IN ('status', 'reviewed_at', 'deleted_at')`,
+      [accountId],
+    );
+    const byId = new Map<string, Record<string, unknown>>();
+    for (const r of rows) {
+      if (!byId.has(r.entity_id)) byId.set(r.entity_id, {});
+      byId.get(r.entity_id)![r.field] = r.value;
+    }
+    let n = 0;
+    for (const f of byId.values()) {
+      const status = ((f.status as string | undefined) ?? 'todo') as 'todo';
+      if (!f.deleted_at && needsReview({ status, reviewedAt: (f.reviewed_at as string | null) ?? null }, now)) n++;
+    }
+    return n;
   }
 
   /** Open, not deleted tasks with a due date on or before `until`. */

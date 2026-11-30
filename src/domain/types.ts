@@ -24,6 +24,8 @@ export interface Task {
   /** Home or Office for this task alone; null = follow the project. */
   context: Context | null;
   checklist: ChecklistItem[];
+  /** When this task was last looked at in the weekly review; null = never. */
+  reviewedAt: string | null;
   sortKey: string;
   createdAt: string;
   updatedAt: string;

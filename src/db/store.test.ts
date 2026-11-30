@@ -156,6 +156,34 @@ describe('sync outbox', () => {
     expect(store.task(id).focusDate).toBe('2026-11-24');
   });
 
+  it('records reviews in reviewed_at, which syncs, without counting as an edit', async () => {
+    const id = await store.createTask({ title: 'Renew passport' });
+    expect(store.task(id).reviewedAt).toBeNull();
+    await store.ackOps(Number.MAX_SAFE_INTEGER);
+    const updatedAt = store.task(id).updatedAt;
+    await store.markReviewed([id]);
+    const at = store.task(id).reviewedAt;
+    expect(at).toMatch(/^\d{4}-\d\d-\d\dT/);
+    expect(store.task(id).updatedAt).toBe(updatedAt);
+    expect((await store.pendingOps()).map((p) => [p.op.field, p.op.value])).toEqual([['reviewed_at', JSON.stringify(at)]]);
+    await store.markReviewed([id], null);
+    expect(store.task(id).reviewedAt).toBeNull();
+    await store.applyRemote([{ entity: 'task', id, field: 'reviewed_at', value: '"2026-11-02T08:00:00.000Z"', hlc: '999999999999999:0000:zzz' }]);
+    expect(store.task(id).reviewedAt).toBe('2026-11-02T08:00:00.000Z');
+  });
+
+  it('adds reviewed_at to a database from before the review screen', async () => {
+    const { MIGRATIONS } = await import('./schema');
+    const db = await createMemoryDriver();
+    const split = (m: string | string[]) => (Array.isArray(m) ? m : m.split(/;\s*$/m).map((x) => x.replace(/--.*$/gm, '').trim()).filter(Boolean));
+    await db.batch(MIGRATIONS.slice(0, 4).flatMap(split).map((sql) => ({ sql })).concat({ sql: 'PRAGMA user_version = 4' }));
+    await db.batch([{ sql: "INSERT INTO task (id, title, created_at, updated_at) VALUES ('t1', 'Old task', 'x', 'x')" }]);
+    const s = await Store.open(db);
+    expect(s.task('t1').reviewedAt).toBeNull();
+    await s.markReviewed(['t1']);
+    expect((await s.pendingOps()).some((p) => p.op.field === 'reviewed_at')).toBe(true);
+  });
+
   it('adds focus_date to a database already set up for sync', async () => {
     const { MIGRATIONS } = await import('./schema');
     const db = await createMemoryDriver();
