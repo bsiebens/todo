@@ -61,31 +61,29 @@
 .mrow:hover .mrow-tools, .mrow:focus-within .mrow-tools, .mrow.menu-open .mrow-tools { opacity: 1; }
 @media (hover: none) { .mrow-tools { opacity: 1; } }
 
-/* Chips. A native select sits invisibly on top so picking works everywhere. */
+/* Chips. Clicking one opens a small menu (.mpick-pop) drawn like the row menu, so it follows the look. */
+.mpick { position: relative; display: inline-flex; flex: none; min-width: 0; }
 .mchip {
   position: relative; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px;
   border-radius: 999px; border: 1px solid transparent; font-size: 12.5px; font-weight: 550; line-height: 1;
-  white-space: nowrap; background: var(--chip-est-bg); color: var(--chip-est); cursor: pointer;
+  white-space: nowrap; background: var(--chip-est-bg); color: var(--chip-est); cursor: pointer; max-width: 100%;
 }
-.mchip > select {
-  position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; cursor: pointer;
-  padding: 0; border: none; background: none; font-size: 16px;
-}
-.mchip:focus-within { box-shadow: 0 0 0 3px var(--accent-soft); border-color: var(--accent); }
+.mchip:focus-visible, .mchip.open { outline: none; box-shadow: 0 0 0 3px var(--accent-soft); border-color: var(--accent); }
 .mchip-chev { opacity: .55; margin-right: -2px; }
 .mchip:hover { filter: brightness(.97); }
+.mchip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 .ctxchip.set { background: var(--soon-soft); color: var(--warn); }
 .ctxchip.inherited { background: none; border: 1px dashed var(--border-strong); color: var(--text-2); font-weight: 500; }
 .ctxchip.unset { background: none; color: var(--text-3); font-weight: 500; opacity: 0; }
-.mrow:hover .ctxchip.unset, .ctxchip.unset:focus-within { opacity: 1; }
+.mrow:hover .ctxchip.unset, .ctxchip.unset:focus-visible, .ctxchip.unset.open { opacity: 1; }
 @media (hover: none) { .ctxchip.unset { opacity: 1; } }
 .mchip.weight { font-variant-numeric: tabular-nums; }
 .mchip.weight.unset { background: none; color: var(--text-3); font-weight: 500; opacity: 0; }
 .mrow:hover .mchip.weight.unset, .mchip.weight.unset:focus-visible { opacity: 1; }
 @media (hover: none) { .mchip.weight.unset { opacity: 1; } }
-.madd-parent { background: none; border-color: var(--border); color: var(--text-2); font-weight: 500; max-width: 40%; }
-.madd-parent .mchip-text { overflow: hidden; text-overflow: ellipsis; }
+.madd .mpick { max-width: 40%; }
+.madd-parent { background: none; border-color: var(--border); color: var(--text-2); font-weight: 500; }
 
 /* Row menu. */
 .mmenu {
@@ -107,6 +105,17 @@
 .mmenu-field { display: flex; flex-direction: column; gap: 5px; padding: 6px 10px 8px; }
 .mmenu-field > span { font-size: 12px; font-weight: 600; color: var(--text-2); }
 .mmenu-field select, .mmenu-field input { width: 100%; height: 34px; min-height: 34px; }
+/* The chip's menu: options with an icon, the current one ticked. */
+.mmenu.mpick-pop { right: 0; top: calc(100% + 6px); width: 250px; }
+.mmenu.mpick-pop.up { top: auto; bottom: calc(100% + 6px); }
+.mpick-list { max-height: min(300px, 50vh); overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
+.mpick-opt { min-height: 36px; color: var(--text); }
+.mpick-opt:disabled { opacity: .45; cursor: default; }
+.mpick-opt:disabled:hover { background: none; }
+.mpick-noicon { width: 16px; flex: none; }
+.mpick-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mpick-opt.on { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+.mpick-opt.on .icon, .mpick-check { color: var(--accent); }
 .mmenu-field small { font-size: 11.5px; color: var(--text-3); line-height: 1.4; }
 
 @media (max-width: 719px) {
@@ -116,6 +125,7 @@
   .mrow-count { display: none; }
   .mchip-chev { display: none; }
   .madd .madd-name { font-size: 16px; }
+  .mpick-opt { min-height: 44px; font-size: 15px; }
 }
 
 /* Terminal: square, flat, dense. */
@@ -129,4 +139,7 @@
   & .ctxchip.set { background: none; border: 1px solid currentColor; color: var(--accent-text); }
   & .mchip.weight:not(.unset) { background: none; border: 1px solid var(--border-strong); color: var(--text); }
   & .mmenu-head { text-transform: uppercase; letter-spacing: .1em; font-size: 11px; }
+  & .mchip.open, & .mchip:focus-visible { box-shadow: none; border-color: var(--accent); }
+  & .mpick-opt { font-size: 13px; }
+  & .mpick-opt.on { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); font-weight: 600; }
 }
