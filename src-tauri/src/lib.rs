@@ -356,6 +356,7 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_opener::init())
         .manage(CloseToTray(AtomicBool::new(true)))
         .manage(TrayMenuState(std::sync::Mutex::new(TrayState::default())))
         .invoke_handler(tauri::generate_handler![set_tray_state, set_close_to_tray, show_window, show_quick_entry, quick_window_theme, quick_window_extra, quick_ready, quit, db::db_query, db::db_batch])

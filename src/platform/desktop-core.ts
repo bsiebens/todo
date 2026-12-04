@@ -9,9 +9,11 @@ export interface DesktopPrefs {
   closeToTray: boolean;
   /** Show reminders as desktop notifications. */
   notifications: boolean;
+  /** Look for a newer release on GitHub now and then. */
+  updateCheck: boolean;
 }
 
-export const DEFAULT_PREFS: DesktopPrefs = { hotkey: 'CommandOrControl+Alt+N', closeToTray: true, notifications: true };
+export const DEFAULT_PREFS: DesktopPrefs = { hotkey: 'CommandOrControl+Alt+N', closeToTray: true, notifications: true, updateCheck: true };
 
 export function parsePrefs(raw: string | null): DesktopPrefs {
   try {
@@ -20,6 +22,7 @@ export function parsePrefs(raw: string | null): DesktopPrefs {
       hotkey: typeof v.hotkey === 'string' ? v.hotkey : DEFAULT_PREFS.hotkey,
       closeToTray: typeof v.closeToTray === 'boolean' ? v.closeToTray : DEFAULT_PREFS.closeToTray,
       notifications: typeof v.notifications === 'boolean' ? v.notifications : DEFAULT_PREFS.notifications,
+      updateCheck: typeof v.updateCheck === 'boolean' ? v.updateCheck : DEFAULT_PREFS.updateCheck,
     };
   } catch {
     return DEFAULT_PREFS;

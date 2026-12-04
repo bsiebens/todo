@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { desktopPrefs, isMac, launchAtLogin, setLaunchAtLogin, showNotification, subscribeDesktopPrefs, updateDesktopPrefs } from '../platform/desktop';
+import { UpdateSettings } from './Updates';
 import { acceleratorFromEvent, displayAccelerator, type DesktopPrefs } from '../platform/desktop-core';
 
 const usePrefs = () => useSyncExternalStore(subscribeDesktopPrefs, desktopPrefs);
@@ -126,6 +127,7 @@ export function DesktopSettings() {
           </span>
         </label>
       </div>
+      <UpdateSettings />
       <p className="srow-note">These settings are for this computer only.</p>
       {error && <p className="form-error srow-msg" role="alert">{error}</p>}
     </div>
