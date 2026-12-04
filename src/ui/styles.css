@@ -654,6 +654,8 @@ textarea.desc { width: 100%; min-height: 96px; resize: vertical; line-height: 1.
 @keyframes syncpulse { from { opacity: .35; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .syncdot.s-syncing { animation: none; } }
 .banner.notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.update-banner { background: var(--accent-soft); flex-wrap: wrap; }
+.banner-actions { display: flex; gap: 4px; flex-wrap: wrap; }
 @media (max-width: 719px) {
   .srow > .btn, .srow-actions, .srow-form, .srow-input, .srow > select, .srow > input[type='time'] { flex: 1 1 100%; max-width: none; }
   .srow-actions .btn { flex: 1; }

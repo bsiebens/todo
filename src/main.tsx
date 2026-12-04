@@ -10,6 +10,7 @@ import { StoreContext, SyncContext } from './ui/state';
 import { SyncClient } from './sync/client';
 import { refreshPush } from './sync/push';
 import { isDesktop, startDesktop } from './platform/desktop';
+import { startUpdateChecks } from './platform/updates';
 import { createDesktopDriver } from './platform/desktop-driver';
 import './ui/styles.css';
 import './ui/looks/calm.css';
@@ -41,7 +42,10 @@ async function start() {
     // Only one tab may own the database; a second tab (memory storage) does not sync.
     if (store.persistent) {
       sync.start();
-      if (isDesktop) startDesktop(store, () => sync.signedIn).catch((e) => console.warn('desktop features failed to start', e));
+      if (isDesktop)
+        startDesktop(store, () => sync.signedIn)
+          .then(startUpdateChecks)
+          .catch((e) => console.warn('desktop features failed to start', e));
       else refreshPush(sync);
     }
     root.render(

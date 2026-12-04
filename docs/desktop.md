@@ -35,6 +35,10 @@ The installers are not code-signed yet. Windows SmartScreen shows "Windows prote
 
 Settings > Data shows the version you are running.
 
+### Updates
+
+From 0.8.0 the app asks GitHub for the latest release a few seconds after it starts and every 6 hours. When a newer version is out, a line at the top of the window offers **Download** (the installer for your system, opened in your browser), **What's new** (the release page) and **Later** (hides it for that version). If notifications are on, you also get one notification per new version. Run the installer over the existing app; your tasks and sign-in stay. Settings > Desktop app > Updates shows the result of the last check, has **Check now**, and can turn automatic checks off. The check only reads the public release list; nothing about you or your tasks is sent.
+
 ## Releasing a new version
 
 The version lives in `package.json` and is copied into the desktop app's Rust package (`src-tauri/Cargo.toml`) by `scripts/sync-version.mjs`. The app reads it at build time, so one number covers the web app, the installers and the tag. Use [semantic versioning](https://semver.org): `patch` for fixes, `minor` for new features, `major` for changes that need you to do something (for example a server update that older apps can't sync with).

@@ -35,7 +35,7 @@ it('normalizes server addresses', () => {
 it('reads saved prefs with defaults for anything missing or broken', () => {
   expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);
   expect(parsePrefs('{nope')).toEqual(DEFAULT_PREFS);
-  expect(parsePrefs('{"hotkey":"","closeToTray":false}')).toEqual({ hotkey: '', closeToTray: false, notifications: true });
+  expect(parsePrefs('{"hotkey":"","closeToTray":false}')).toEqual({ hotkey: '', closeToTray: false, notifications: true, updateCheck: true });
 });
 
 it('forgets shown reminders after three days', () => {

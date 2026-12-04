@@ -20,6 +20,7 @@ import { ReviewView } from './Review';
 import { takeSharedItem } from './share-target';
 import { isDesktop, onTrayAction, setTrayState } from '../platform/desktop';
 import { Sidebar } from './Sidebar';
+import { UpdateBanner } from './Updates';
 import { TaskDetail } from './TaskDetail';
 import { TaskList } from './TaskList';
 import { useDerived, useSnapshot, useStore, useSync, useSyncStatus } from './state';
@@ -320,6 +321,7 @@ export function App() {
             Offline storage is not available here (is the app already open in another tab?). Changes in this window are not saved.
           </div>
         )}
+        {isDesktop && <UpdateBanner />}
         {syncStatus.notices.length > 0 && (
           <div role="alert" className="banner notice">
             <span>{[...new Set(syncStatus.notices)].join(' ')}</span>
